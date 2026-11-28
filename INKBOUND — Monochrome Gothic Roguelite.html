@@ -33,6 +33,16 @@
     background: var(--void);
     overflow: hidden;
   }
+  #film-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    pointer-events: none;
+    z-index: 1;
+  }
+  #film-canvas.on { display: block; }
   #game-canvas {
     display: block;
     width: 100%;
@@ -355,9 +365,12 @@
   }
   .title-card {
     width: min(620px, 94vw);
-    padding: clamp(22px, 4vw, 40px);
+    padding: clamp(18px, 3.2vw, 34px);
     text-align: center;
+    max-height: 96vh;
+    overflow-y: auto;
   }
+  @media (max-height: 860px) { .title-crest { width: 52px; height: 52px; margin-bottom: 6px; } .title-main { font-size: clamp(34px, 7vw, 52px) !important; } .controls-grid { font-size: 10px; } }
   .title-crest {
     width: 72px; height: 72px;
     margin: 0 auto 12px;
@@ -603,7 +616,7 @@
   /* Weapon Picker on Title Screen */
   .weapon-picker {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     margin: 0 0 18px;
   }
@@ -889,6 +902,83 @@
   }
   .turn-pill.visible { display: inline-block; }
 
+  /* Relic tiers, synergy hints & run recap */
+  .choice-card.tier-2 { border-color: var(--ash); }
+  .choice-card.tier-3 { border-color: var(--white); box-shadow: inset 0 0 0 1px var(--void), inset 0 0 0 2px var(--graphite); }
+  .case-card .modal-header h2 { letter-spacing: 0.16em; }
+  .case-kicker { font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: 0.18em; color: var(--ash); margin-bottom: 6px; }
+  .case-text { font-family: Georgia, serif; font-style: italic; font-size: 15px; line-height: 1.7; color: var(--bone); padding: 6px 18px 18px; border-left: 2px solid var(--slate); margin: 0 10px 16px; }
+  #go-cause em { color: var(--bone); display: inline-block; margin-top: 6px; }
+  .weapon-opt.locked { opacity: 0.32; cursor: not-allowed; }
+  .weapon-opt.locked .w-tag { color: var(--graphite); }
+  .keepsake-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: -8px 0 12px; }
+  .keepsake-opt { background: #080808; border: 1px solid var(--slate); color: var(--ash); font-family: 'Courier New', monospace; font-size: 10px; padding: 4px 8px; cursor: pointer; }
+  .keepsake-opt.selected { background: var(--white); color: var(--void); border-color: var(--white); font-weight: bold; }
+  .keepsake-opt:disabled { opacity: 0.3; cursor: not-allowed; }
+  .ledger-box { font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); margin: 0 auto 14px; max-width: 460px; }
+  .ledger-box strong { color: var(--white); }
+  .ledger-track { height: 5px; border: 1px solid var(--slate); margin: 4px 0; background: #050505; }
+  .ledger-fill { height: 100%; background: var(--white); }
+  .depth-chart { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 46px; margin: 8px auto 2px; }
+  .depth-bar { width: 12px; background: var(--slate); position: relative; }
+  .depth-bar.now { background: var(--white); }
+  .depth-bar.won { background: repeating-linear-gradient(45deg, var(--white) 0 3px, var(--graphite) 3px 6px); }
+  .quick-hint { font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); letter-spacing: 0.1em; margin-top: 12px; }
+  .quick-hint b { color: var(--white); }
+  .clue-list { font-family: 'Courier New', monospace; font-size: 11px; color: var(--bone); margin: 0 6px 14px; border-left: 2px solid var(--slate); padding: 4px 12px; }
+  .clue-list div { margin: 4px 0; }
+  .clue-list .muted { font-style: italic; }
+  .suspect-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .suspect-grid .choice-desc { text-align: left; font-size: 10px; }
+  .suspect-grid .choice-desc li { margin: 2px 0 2px 12px; }
+  .case-pill { font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--bone); background: rgba(8,8,8,0.88); border: 1px solid var(--slate); padding: 3px 8px; align-self: flex-start; display: none; pointer-events: auto; }
+  .case-pill.visible { display: inline-block; }
+  .hud-laws { display: flex; flex-direction: column; gap: 2px; max-width: 300px; }
+  .hud-law { font-family: 'Courier New', monospace; font-size: 9px; color: var(--ash); background: rgba(8,8,8,0.8); padding: 1px 6px; }
+  .hud-law s, .law-line s { text-decoration: none; background: var(--bone); color: var(--bone); padding: 0 2px; }
+  .law-list { display: flex; flex-direction: column; gap: 10px; margin: 0 6px 14px; }
+  .law-line { font-family: Georgia, serif; font-size: 16px; line-height: 1.5; color: var(--bone); border: 1px solid var(--slate); padding: 12px 16px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; }
+  .law-line:hover { border-color: var(--white); background: #141414; }
+  .law-line .target { position: relative; display: inline-block; }
+  .law-line .target::after { content: ''; position: absolute; left: -2px; top: 15%; height: 70%; width: 0; background: var(--white); transition: width 0.45s ease-in; }
+  .law-line.striking .target::after { width: calc(100% + 4px); }
+  .law-line .fx { display: block; font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); margin-top: 4px; letter-spacing: 0.05em; }
+  .law-line em { color: var(--white); }
+  .law-struck { font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); margin: 0 8px 12px; }
+  .law-struck div { margin: 3px 0; }
+  .choice-card.upgrade { border-style: double; border-width: 3px; }
+  .relic-lvl { font-size: 8px; font-family: 'Courier New', monospace; margin-left: 1px; }
+  .choice-hint {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--ash);
+    border: 1px dashed var(--slate);
+    padding: 4px 6px;
+    width: 100%;
+  }
+  .choice-hint.complete { color: var(--void); background: var(--white); border: 1px solid var(--white); font-weight: bold; }
+  .choice-hint span { font-weight: normal; }
+  .blot-desc {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--ash);
+    margin: -8px auto 14px;
+    max-width: 520px;
+    min-height: 15px;
+  }
+  .blot-desc strong { color: var(--white); }
+  #go-stats { flex-direction: column; gap: 4px; align-items: center; }
+  .recap-build { margin-top: 8px; border-top: 1px solid var(--slate); padding-top: 8px; max-width: 420px; }
+  .recap-h { color: var(--white); margin-bottom: 4px; letter-spacing: 0.1em; }
+  .recap-relic { display: inline-block; border: 1px solid var(--slate); padding: 1px 5px; margin: 2px; color: var(--bone); }
+  .recap-syn { margin-top: 4px; color: var(--white); }
+  .recap-unlock { margin-top: 6px; background: var(--white); color: var(--void); padding: 3px 8px; font-weight: bold; letter-spacing: 0.08em; }
+  .muted { color: var(--graphite); }
+  .oath-toggle:disabled { opacity: 0.35; cursor: not-allowed; }
+  #gameover-modal .title-card { max-height: 94vh; overflow-y: auto; }
+
   /* Responsive tweaks */
   @media (max-width: 640px) {
     .stat-bar-group { min-width: 165px; padding: 6px 8px; }
@@ -900,6 +990,7 @@
 <body>
 <div id="game-wrap">
   <canvas id="game-canvas"></canvas>
+  <canvas id="film-canvas"></canvas>
 
   <!-- Active HUD -->
   <div id="hud">
@@ -938,7 +1029,10 @@
         </div>
         <button class="flask-btn" id="btn-flask" title="Drink Ashen Flask (R)">[R] FLASK: <span id="flask-val">1</span></button>
         <button class="flask-btn" id="btn-bag" title="Open Satchel / Unidentified Gear (I)">[I] PACK (<span id="bag-val">3</span>)</button>
+        <button class="flask-btn" id="btn-redact" title="Strike a law of the Sanctum (X)">[X] REDACT (<span id="redact-val">0</span>)</button>
       </div>
+      <div class="case-pill" id="case-pill" title="Tonight's Courier — clues found (Tab → Case File)"></div>
+      <div class="hud-laws" id="hud-laws"></div>
       <div class="hud-relics" id="hud-relics"></div>
       <div class="hud-synergies" id="hud-synergies"></div>
       <div class="quest-tracker" id="quest-tracker"></div>
@@ -1003,6 +1097,7 @@
         <div>DEEPEST FLOOR: <strong id="meta-best-display">0</strong></div>
         <div>SOULS REAPED: <strong id="meta-kills-display">0</strong></div>
         <div>CONTRACTS: <strong id="meta-quests-display">0</strong></div>
+        <div>VICTORIES: <strong id="meta-wins-display">0</strong></div>
       </div>
       <div class="weapon-picker" id="weapon-picker">
         <div class="weapon-opt selected" data-weapon="greatsword">
@@ -1020,13 +1115,28 @@
           <div class="w-name">Censer-Flail</div>
           <div class="w-tag">Heavy Reach · Smite</div>
         </div>
+        <div class="weapon-opt" data-weapon="scythe">
+          <span class="w-sym">☾</span>
+          <div class="w-name">Grave Scythe</div>
+          <div class="w-tag">Wide Sweep · Reaping</div>
+        </div>
+        <div class="weapon-opt" data-weapon="stiletto">
+          <span class="w-sym">⸸</span>
+          <div class="w-name">Stiletto</div>
+          <div class="w-tag">Rapid Crit · Judgment</div>
+        </div>
       </div>
+      <div class="keepsake-row" id="keepsake-row"></div>
+      <div class="ledger-box" id="ledger-box"></div>
       <div class="run-opts-row">
         <label>SEED: <input class="seed-input" id="seed-input" type="text" maxlength="6" placeholder="RANDOM"></label>
         <button class="oath-toggle" id="btn-mode" title="Switch between Real-Time Action and Classic Turn-Based Grid Roguelike">MODE: REAL-TIME</button>
         <button class="oath-toggle" id="btn-perma" title="True Permadeath: Zero Altar meta-bonuses; pure skill & knowledge">PURE PERMADEATH: OFF</button>
         <button class="oath-toggle" id="btn-oath" title="+35% Enemy HP & Speed, +50% Soul Ink">OATH OF ASH: OFF</button>
+        <button class="oath-toggle" id="btn-blot" title="Blot Level: stacking difficulty modifiers, +10% banked Ink each. Win a run to unseal the next level.">BLOT: 0</button>
+        <button class="oath-toggle" id="btn-daily" title="Daily Rite: everyone gets the same seed today">DAILY RITE: OFF</button>
       </div>
+      <div class="blot-desc" id="blot-desc"></div>
       <div class="title-btns">
         <button class="ink-btn primary" id="btn-start">DESCEND</button>
         <button class="ink-btn" id="btn-altar">ALTAR OF INK</button>
@@ -1038,6 +1148,8 @@
         <div><b>SHIFT / R-CLICK</b> — Shadow Dash</div>
         <div><b>Q</b> — Ink Quill Volley (Full Ink)</div>
         <div><b>E</b> — Shrines / Chests / Stairs</div>
+        <div><b>R / I / TAB</b> — Flask / Satchel / Codex</div>
+        <div><b>GOAL</b> — Slay the 5 Sanctum Guardians</div>
         <div><b>M / ESC</b> — Mute / Pause</div>
       </div>
     </div>
@@ -1127,6 +1239,9 @@
         <button class="codex-tab active" data-tab="synergies">SYNERGIES</button>
         <button class="codex-tab" data-tab="aspects">ASPECTS &amp; DECREES</button>
         <button class="codex-tab" data-tab="bestiary">BESTIARY</button>
+        <button class="codex-tab" data-tab="case">CASE FILE</button>
+        <button class="codex-tab" data-tab="relics">RELICS</button>
+        <button class="codex-tab" data-tab="blot">BLOT</button>
         <button class="codex-tab" data-tab="feats">FEATS</button>
         <button class="codex-tab" data-tab="chronicle">CHRONICLE</button>
       </div>
@@ -1142,7 +1257,7 @@
     <div class="ink-panel modal-card">
       <div class="modal-header">
         <h2>THE CHAINED CHRONICLER</h2>
-        <p>Accept a Sanctum Side Quest on this floor for etched rewards</p>
+        <p id="chronicler-line">Accept a Sanctum Side Quest on this floor for etched rewards</p>
       </div>
       <div class="cards-grid" id="quest-cards"></div>
       <div style="text-align:center">
@@ -1176,6 +1291,52 @@
     </div>
   </div>
 
+  <!-- Case File Page Modal (noir story) -->
+  <div class="overlay" id="case-modal">
+    <div class="ink-panel modal-card case-card" style="width:min(560px,94vw)">
+      <div class="modal-header">
+        <p class="case-kicker" id="case-kicker">CASE FILE — THE UNWRITTEN NAME</p>
+        <h2 id="case-title">CASE PAGE</h2>
+      </div>
+      <div class="case-text" id="case-text"></div>
+      <div style="text-align:center">
+        <button class="ink-btn sm primary" id="btn-close-case">FILE IT [E]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accusation Modal (deduction) -->
+  <div class="overlay" id="accuse-modal">
+    <div class="ink-panel modal-card" style="width:min(900px,96vw)">
+      <div class="modal-header">
+        <p class="case-kicker" id="accuse-kicker">TONIGHT'S COURIER</p>
+        <h2>NAME THE COURIER</h2>
+        <p id="accuse-sub">One guardian carried tonight's erasure order. Accuse now, or hold your tongue and gather more clues.</p>
+      </div>
+      <div class="clue-list" id="clue-list"></div>
+      <div class="cards-grid suspect-grid" id="suspect-cards"></div>
+      <div style="text-align:center">
+        <button class="ink-btn sm" id="btn-withhold">HOLD YOUR TONGUE [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Redaction Modal (rule-striking) -->
+  <div class="overlay" id="redact-modal">
+    <div class="ink-panel modal-card" style="width:min(640px,94vw)">
+      <div class="modal-header">
+        <p class="case-kicker" id="redact-kicker">REDACTION BARS: 0</p>
+        <h2>THE LAW OF THE SANCTUM</h2>
+        <p>Strike one line. The Sanctum will obey it for the rest of this descent.</p>
+      </div>
+      <div class="law-list" id="law-offer"></div>
+      <div class="law-struck" id="law-struck"></div>
+      <div style="text-align:center">
+        <button class="ink-btn sm" id="btn-close-redact">KEEP THE BAR [ESC]</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pause Modal -->
   <div class="overlay" id="pause-modal">
     <div class="ink-panel title-card" style="width:min(420px,92vw)">
@@ -1184,7 +1345,7 @@
       <div class="pause-stats" id="pause-stats"></div>
       <div class="title-btns">
         <button class="ink-btn primary" id="btn-resume">RESUME</button>
-        <button class="ink-btn" id="btn-restart-pause">NEW RUN</button>
+        <button class="ink-btn" id="btn-restart-pause">NEW RUN [N]</button>
         <button class="ink-btn" id="btn-quit-title">TITLE</button>
       </div>
     </div>
@@ -1193,15 +1354,17 @@
   <!-- Game Over Modal -->
   <div class="overlay" id="gameover-modal">
     <div class="ink-panel title-card" style="width:min(480px,94vw)">
-      <h2 style="font-size:28px;letter-spacing:0.24em;margin-bottom:6px;font-weight:normal;">BLOTTED OUT</h2>
+      <h2 id="go-title" style="font-size:28px;letter-spacing:0.24em;margin-bottom:6px;font-weight:normal;">BLOTTED OUT</h2>
       <p style="font-family:'Courier New',monospace;font-size:11px;color:var(--ash);margin-bottom:18px;" id="go-cause">Your ink has dried upon the flagstones.</p>
       <div class="title-divider"></div>
       <div class="title-stats" id="go-stats" style="margin:16px 0 22px;"></div>
       <div class="title-btns">
         <button class="ink-btn primary" id="btn-retry">DESCEND AGAIN</button>
+        <button class="ink-btn" id="btn-retry-seed">RETRY SEED</button>
         <button class="ink-btn" id="btn-go-altar">ALTAR OF INK</button>
         <button class="ink-btn" id="btn-go-title">TITLE</button>
       </div>
+      <div class="quick-hint"><b>[SPACE]</b> DESCEND AGAIN · <b>[T]</b> RETRY SEED · <b>[A]</b> ALTAR · <b>[ESC]</b> TITLE</div>
     </div>
   </div>
 </div>
@@ -1220,11 +1383,12 @@
     { id: 'spd',   name: 'Inkstep Boots',  desc: '+6% Move & Dash Speed per rank', max: 4, baseCost: 30, step: 25 },
     { id: 'greed', name: 'Scribe Chalice', desc: '+20% Soul Ink Drops per rank',   max: 4, baseCost: 25, step: 25 },
     { id: 'boon',  name: 'Heirloom Seal',  desc: 'Start each run with +1 Relic',   max: 2, baseCost: 75, step: 90 },
-    { id: 'ward',  name: 'Bone Aegis',     desc: 'Start each room with a Shield',  max: 1, baseCost: 110, step: 0 }
+    { id: 'ward',  name: 'Bone Aegis',     desc: 'Start each room with a Shield',  max: 1, baseCost: 110, step: 0 },
+    { id: 'rites', name: 'Last Rites',     desc: 'Once per run, rise from death at 35% Vitality', max: 1, baseCost: 140, step: 0, lockRank: 7 }
   ];
 
   function loadMeta() {
-    const def = { ink: 0, bestFloor: 0, totalKills: 0, runs: 0, questsDone: 0, feats: {}, history: [], bestiary: {}, ranks: { vit: 0, dmg: 0, spd: 0, greed: 0, boon: 0, ward: 0 } };
+    const def = { ink: 0, bestFloor: 0, totalKills: 0, runs: 0, questsDone: 0, wins: 0, maxBlot: 0, bestBlotWin: -1, unlockedSeen: {}, evidence: {}, bossMeets: {}, lastOutcome: '', prologueSeen: false, pages: 0, keepsake: 'none', weapon: 'greatsword', feats: {}, history: [], bestiary: {}, ranks: { vit: 0, dmg: 0, spd: 0, greed: 0, boon: 0, ward: 0, rites: 0 } };
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return def;
@@ -1235,6 +1399,18 @@
         totalKills: Number(parsed.totalKills) || 0,
         runs: Number(parsed.runs) || 0,
         questsDone: Number(parsed.questsDone) || 0,
+        casesSolved: Number(parsed.casesSolved) || 0,
+        wins: Number(parsed.wins) || 0,
+        maxBlot: Math.min(10, Number(parsed.maxBlot) || 0),
+        bestBlotWin: parsed.bestBlotWin === undefined ? -1 : Number(parsed.bestBlotWin),
+        unlockedSeen: Object.assign({}, parsed.unlockedSeen || {}),
+        evidence: Object.assign({}, parsed.evidence || {}),
+        bossMeets: Object.assign({}, parsed.bossMeets || {}),
+        lastOutcome: String(parsed.lastOutcome || ''),
+        prologueSeen: !!parsed.prologueSeen,
+        pages: Number(parsed.pages) || 0,
+        keepsake: String(parsed.keepsake || 'none'),
+        weapon: String(parsed.weapon || 'greatsword'),
         feats: Object.assign({}, parsed.feats || {}),
         history: Array.isArray(parsed.history) ? parsed.history.slice(0, 8) : [],
         bestiary: Object.assign({}, parsed.bestiary || {}),
@@ -1408,8 +1584,47 @@
     { id: 'ouro',     name: 'Ouroboros Nib',     rarity: 'FORBIDDEN', sym: '∞', desc: '+14 Base Damage and +15% Crit, but -10% Max Vitality.' },
     { id: 'bell',     name: 'Bell of Silence',   rarity: 'FORBIDDEN', sym: '⍾', desc: 'Every 3rd attack unleashes a stunning cathedral shockwave.' },
     { id: 'mirror',   name: 'Hollow Mirror',     rarity: 'FORBIDDEN', sym: '◐', desc: 'Shadow Parry reflects 3 homing white quills & heals 8 VIT.' },
-    { id: 'ember',    name: 'Censer of Embers',  rarity: 'RELIC',   sym: '✴', desc: 'Enemies erupt in an ink blast on death for 24 area DMG.' }
+    { id: 'ember',    name: 'Censer of Embers',  rarity: 'RELIC',   sym: '✴', desc: 'Enemies erupt in an ink blast on death for 24 area DMG.' },
+    // ---- Unlockable relics: earned through meta milestones, then join the pool ----
+    { id: 'lantern',  name: 'Pale Lantern',      rarity: 'ARCANE',  sym: '☼', desc: 'Reveals every room of each new Sanctum. Cleared rooms are 25% likelier to yield a chest.', unlock: { text: 'Reach Sanctum II', test: m => m.bestFloor >= 2 } },
+    { id: 'hunger',   name: 'Gnawing Psalm',     rarity: 'VITAL',   sym: '❦', desc: 'Every kill restores 5 Satiety and 2 Vitality.', unlock: { text: 'Begin 3 descents', test: m => m.runs >= 3 } },
+    { id: 'tithebox', name: 'Tithe Box',         rarity: 'GREED',   sym: '⚖', desc: 'On reaching each new Sanctum, gain 20% interest on held Soul Ink (max 40).', unlock: { text: 'Reach Sanctum III', test: m => m.bestFloor >= 3 } },
+    { id: 'reliq',    name: 'Hollow Reliquary',  rarity: 'RELIC',   sym: '⌘', desc: '+2 Base Damage for every Relic you carry (including this one).', unlock: { text: 'Vanquish a Sanctum Guardian', test: m => !!(m.feats && m.feats.first_boss) } },
+    { id: 'sigil',    name: "Duelist's Sigil",   rarity: 'MARTIAL', sym: '⚔', desc: 'Your first strike on each foe deals double damage and double Posture.', unlock: { text: 'Earn the Shadow Dancer feat', test: m => !!(m.feats && m.feats.parry_3) } },
+    { id: 'psalter',  name: 'Glass Psalter',     rarity: 'FORBIDDEN', sym: '◇', desc: 'Deal +40% damage, but take +25% damage.', unlock: { text: 'Close the Grimoire (win a run)', test: m => (m.wins || 0) >= 1 } }
   ];
+  // Relic power tiers drive draft weighting: shrines lean common, guardian reliquaries lean legendary
+  const RARITY_TIER = { MARTIAL: 1, VITAL: 1, GREED: 1, WARD: 1, SHADOW: 2, ARCANE: 2, RELIC: 2, CURSED: 2, FORBIDDEN: 3 };
+  function relicTier(r) { return RARITY_TIER[r.rarity] || 1; }
+  function isRelicUnlocked(r) { return !r.unlock || r.unlock.test(meta); }
+  // Picking a relic you already carry etches it deeper: II, then III (max)
+  const RELIC_MAX_LVL = 3;
+  const RELIC_UP = {
+    vamp: 'Heal chance 30% → 45% → 60%; heal +3 per level.',
+    quill: 'II: needle deals 80% DMG. III: fires a fan of 3 needles.',
+    decoy: 'Shade blast 28 → 44 → 60 DMG.',
+    crit: 'Crit chance +25% → 35% → 45%; Crit DMG +60% → 80% → 100%.',
+    arc: 'Lightning chains to 1 → 2 → 3 foes.',
+    reach: 'Reach +32% → 42% → 52%; Base DMG +6 → 10 → 14.',
+    heart: 'Each level: +25 Max Vitality and heal 25.',
+    haste: 'Each level: +8% Move Speed and -15% Dash cooldown.',
+    thorns: 'Razor burst 8 → 12 → 16 quills.',
+    berserk: 'Max bonus Damage 65% → 90% → 115%.',
+    chalice: 'Soul Ink +50% → 75% → 100%.',
+    aegis: 'II: 2 Bone Shields per room. III: shield breaks blast nearby foes.',
+    nova: 'Ink Charge +50% → 75% → 100% faster; more Art quills.',
+    frost: 'Chill slow 35% → 45% → 55%.',
+    ouro: 'Base DMG +14 → 20 → 26; Crit +15% → 20% → 25% (no further VIT cost).',
+    bell: 'Shockwave DMG 65% → 90% → 115%, larger radius.',
+    mirror: 'Reflects 3 → 5 → 7 quills; heals 8 → 12 → 16.',
+    ember: 'Death blast 24 → 36 → 48 DMG, larger radius.',
+    lantern: 'Chest chance on clear rises further each level.',
+    hunger: 'Kills restore 5 → 8 → 11 Satiety and 2 → 3 → 4 VIT.',
+    tithebox: 'Interest 20% → 27% → 34%; cap 40 → 60 → 80.',
+    reliq: '+2 → 3 → 4 Base DMG per Relic carried.',
+    sigil: 'Opening strike ×2 → ×2.5 → ×3.',
+    psalter: 'Damage dealt +40% → 55% → 70% (penalty unchanged).'
+  };
 
   const WEAPONS = {
     greatsword: {
@@ -1426,14 +1641,242 @@
       id: 'censer', name: 'Cathedral Censer-Flail', artName: 'Ashen Pillar',
       baseDmg: 29, speedMul: 0.92, critBonus: 0.04, reachMul: 1.38, arcMul: 1.25,
       cdLight: 0.30, cdFinisher: 0.44, comboLen: 3
+    },
+    // Unlocked through the Ledger (meta-progression)
+    scythe: {
+      id: 'scythe', name: "Gravedigger's Scythe", artName: 'Reaping Circle',
+      baseDmg: 24, speedMul: 1.0, critBonus: 0.06, reachMul: 1.28, arcMul: 1.6,
+      cdLight: 0.27, cdFinisher: 0.40, comboLen: 2, unlockRank: 3
+    },
+    stiletto: {
+      id: 'stiletto', name: "Notary's Stiletto", artName: 'Seal of Judgment',
+      baseDmg: 12, speedMul: 1.2, critBonus: 0.25, reachMul: 0.9, arcMul: 0.55,
+      cdLight: 0.10, cdFinisher: 0.20, comboLen: 5, unlockRank: 5
     }
   };
+
+  // =========================================================================
+  // 3e. THE LEDGER: every run earns Pages; ranks unlock weapons, keepsakes & rites
+  // =========================================================================
+  const LEDGER_RANKS = [
+    { pages: 0,    reward: 'Badge issued' },
+    { pages: 60,   reward: "Keepsake: Widow's Locket", keepsake: 'locket' },
+    { pages: 150,  reward: "Weapon: Gravedigger's Scythe", weapon: 'scythe' },
+    { pages: 270,  reward: 'Keepsake: Burnt Matchbook', keepsake: 'matchbook' },
+    { pages: 420,  reward: "Weapon: Notary's Stiletto", weapon: 'stiletto' },
+    { pages: 600,  reward: "Keepsake: Cartographer's Pin", keepsake: 'pin' },
+    { pages: 820,  reward: 'Altar Rite: Last Rites', altar: 'rites' },
+    { pages: 1080, reward: 'Keepsake: Loaded Die', keepsake: 'die' },
+    { pages: 1400, reward: "Keepsake: Marlowe's Badge", keepsake: 'badge' }
+  ];
+  const KEEPSAKES = [
+    { id: 'none',      name: 'Travel Light',        sym: '—', desc: 'No keepsake.' },
+    { id: 'locket',    name: "Widow's Locket",      sym: '◍', desc: '+1 Ashen Flask capacity, and it starts full.' },
+    { id: 'matchbook', name: 'Burnt Matchbook',     sym: '▤', desc: 'Begin each run with 45 Soul Ink.' },
+    { id: 'pin',       name: "Cartographer's Pin",  sym: '⌖', desc: 'Every Sanctum is fully mapped on arrival.' },
+    { id: 'die',       name: 'Loaded Die',          sym: '⚄', desc: 'The first Relic draft in each Sanctum offers +1 choice.' },
+    { id: 'badge',     name: "Marlowe's Badge",     sym: '✪', desc: '+10% Crit chance. He would want it used.' }
+  ];
+  function ledgerRank(pages) {
+    const pg = pages === undefined ? (meta.pages || 0) : pages;
+    let r = 1;
+    LEDGER_RANKS.forEach((lr, i) => { if (pg >= lr.pages) r = i + 1; });
+    return r;
+  }
+  function weaponUnlocked(id) { const w = WEAPONS[id]; return !!w && (!w.unlockRank || ledgerRank() >= w.unlockRank); }
+  function keepsakeUnlocked(id) {
+    if (id === 'none') return true;
+    const i = LEDGER_RANKS.findIndex(r => r.keepsake === id);
+    return i >= 0 && ledgerRank() >= i + 1;
+  }
+  function keepsakeRank(id) { return LEDGER_RANKS.findIndex(r => r.keepsake === id) + 1; }
+  let selectedKeepsake = 'none';
+  function activeKeepsake() { return purePermadeath || !keepsakeUnlocked(selectedKeepsake) ? 'none' : selectedKeepsake; }
 
   const SYNERGIES = [
     { id: 'storm',  name: 'STORM SCRIBE',    reqs: ['quill', 'arc'],     desc: 'Quills deal +35% DMG & arc further' },
     { id: 'thorn',  name: 'PHANTOM THORN',   reqs: ['decoy', 'thorns'],  desc: 'Dash decoys fire 6 extra razor quills' },
     { id: 'blood',  name: 'BLOOD INK',       reqs: ['vamp', 'berserk'],  desc: '+15% Crit & double Vamp heal' },
-    { id: 'reaper', name: "REAPER'S ETCHING", reqs: ['reach', 'crit'],   desc: 'Crits unleash an instant ink shockwave' }
+    { id: 'reaper', name: "REAPER'S ETCHING", reqs: ['reach', 'crit'],   desc: 'Crits unleash an instant ink shockwave' },
+    { id: 'glacier', name: 'GLACIAL BELL',    reqs: ['frost', 'bell'],   desc: 'Bell shockwaves deal double damage & freeze foes solid for 1.2s' },
+    { id: 'kindle',  name: 'KINDLED WELL',    reqs: ['ember', 'nova'],   desc: 'Ember death-blasts refund +10 Ink Charge each' },
+    { id: 'ossify',  name: 'OSSIFIED HEART',  reqs: ['aegis', 'heart'],  desc: 'When your Bone Shield breaks: heal 15 VIT & blast nearby foes' },
+    { id: 'thief',   name: 'TIME THIEF',      reqs: ['haste', 'mirror'], desc: 'Shadow Parry fully resets your Dash & grants 1s of invulnerability' },
+    { id: 'firstb',  name: 'FIRST BLOOD',     reqs: ['sigil', 'crit'],   desc: 'Opening strikes on a foe are always Critical' },
+    { id: 'usury',   name: 'USURY',           reqs: ['tithebox', 'chalice'], desc: 'Tithe interest rises to 35% with a cap of 90' },
+    { id: 'glutton', name: "GLUTTON'S PSALM", reqs: ['hunger', 'vamp'],  desc: 'Vampiric Nib triggers on every kill' },
+    { id: 'archive', name: 'ILLUMINATED ARCHIVE', reqs: ['lantern', 'reliq'], desc: 'Every Relic draft offers one extra choice' },
+    { id: 'martyr',  name: 'MARTYR\'S GLASS', reqs: ['psalter', 'berserk'], desc: 'Below 35% VIT, Glass Psalter\'s damage penalty vanishes' }
+  ];
+
+
+  // =========================================================================
+  // 3d. THE CASE OF THE UNWRITTEN NAME (noir story, told across many runs)
+  // One unread Case Page waits in each Sanctum per run. Pages persist forever.
+  // =========================================================================
+  const STORY_PROLOGUE = {
+    title: 'PROLOGUE — THE BLANK TAG',
+    text: `Woke up on the nave floor with ash in my mouth and no name on my coat.<br><br>
+      The tailor's tag was blank. So was the city register. In this town, when the ink forgets you, so does everyone else.
+      I've watched it happen to other people. Never figured it'd happen to a cop.<br><br>
+      Five floors down, five guardians who sign things. One of them signed me out of existence.
+      I've got until the ink dries to find out which.`
+  };
+  const CASE_PAGES = [
+    // Sanctum I — the Archivist
+    { id: 'i1', floor: 1, title: 'The Index Card', text: `Found a card in the Archivist's drawers. My case number, stamped VOID. The signature line was scraped clean with a razor — careful work, professional. Whoever did it knew Archive paper. Knew it better than me.` },
+    { id: 'i2', floor: 1, title: 'Ash Ledger', text: `The Archivist burns forty pounds of paper a night. Calls it housekeeping. I counted the ledger: forty-one, the night I vanished. Ash doesn't lie. It just doesn't say much.` },
+    { id: 'i3', floor: 1, title: 'The Archivist\'s Alibi', text: `"I only file what I am given, Inspector." The Archivist never lies — it hasn't the imagination. Somebody handed it my page. Somebody with clearance. That narrows it to the people who sign things.` },
+    { id: 'i4', floor: 1, title: 'Carbon Copy', text: `Every order in the Ink Office is filed in triplicate. My erasure order had two copies. The third was signed out the same night — by a badge number I've worn on my chest for eleven years.` },
+    // Sanctum II — the Seraph
+    { id: 'ii1', floor: 2, title: 'Wings for Hire', text: `The Seraph ran Internal Affairs until they took its wings into evidence. Now it guards dead quills down here. It hates me. I closed its last case — by arresting it.` },
+    { id: 'ii2', floor: 2, title: 'A Feather in the Ink', text: `White quill in the catacomb well. Seraph feather, cut to a nib. Somebody wrote with an angel. That's not a crime, exactly. It's the kind of thing that ends up in one.` },
+    { id: 'ii3', floor: 2, title: 'The Burial Roll', text: `My name's not on the burial roll — good news — but neither is my partner's. Marlowe Quill died last winter. I signed the certificate myself. Funny thing to go missing.` },
+    { id: 'ii4', floor: 2, title: 'The Seraph\'s Tip', text: `"You think I'd waste a feather on you?" I believed it. Angels are bad at lying and worse at caring. But it gave me one thing free: "Ask who keeps the dead from staying dead."` },
+    // Sanctum III — the Sovereign
+    { id: 'iii1', floor: 3, title: 'The Bone Court', text: `In the ossuary the dead hold court, and the Pale Sovereign holds the dead. Every bone down here was a name once. It collects them the way a man keeps matchbooks — not for the fire. For the memory of it.` },
+    { id: 'iii2', floor: 3, title: 'Marlowe\'s Ribs', text: `Found Marlowe. What the Sovereign kept of him — a ribcage wired to a throne, still wearing his badge. Carved under it: "HE KNOWS. TELL V. BURN THE—" Marlowe never could finish a sentence.` },
+    { id: 'iii3', floor: 3, title: 'Debt of Bone', text: `The Sovereign keeps accounts. Marlowe owed it a name. The debt was paid in full the night I vanished. Paid by: "the Office." Fourteen floors of men who never met me. And one who did.` },
+    { id: 'iii4', floor: 3, title: 'What the Bones Remember', text: `"He was traded, Inspector," the Sovereign said through Marlowe's teeth. "Your name for his rest. And you signed it." I don't remember signing. That's the trouble with ink. It remembers for you.` },
+    // Sanctum IV — the Warden
+    { id: 'iv1', floor: 4, title: 'The Bell Tolls Twice', text: `Every erasure rings the Black Bell once. The night I vanished it rang twice. One toll was mine. The other's been chiseled off the tally — the only chisel marks in a tower made of ink.` },
+    { id: 'iv2', floor: 4, title: 'Rope Burn', text: `Found my gloves on the bell rope. My size, my stitching, my blood in the palm. Either I rang it, or somebody wore my hands. In this business you learn not to like either answer.` },
+    { id: 'iv3', floor: 4, title: 'An Initial', text: `Second toll, in the Warden's book: "V." Just the initial. V for my first name. V for Vesper, the Scribe's clerk. V for vow. This city has too many words that start with V.` },
+    { id: 'iv4', floor: 4, title: 'Confession at the Bell', text: `"You came up here once before," the Warden said. "Same coat. Asked me to ring for you — said you wanted it on the record." I asked what else I'd said. "You said: don't let me find this."` },
+    // Sanctum V — the Scribe
+    { id: 'v1', floor: 5, title: 'The Author', text: `The Eternal Scribe writes the city. Every street, every sin. It doesn't erase — it edits. "Editing is mercy," it told me once, back when I had a name to tell it.` },
+    { id: 'v2', floor: 5, title: 'Draft Seven', text: `Seven drafts of my life in the stacks. In draft six, Marlowe lives. In draft seven I trade my name to buy his rest, then ask the Scribe to cut the scene so I never have to remember. Draft seven is the one that got published.` },
+    { id: 'v3', floor: 5, title: 'The Clause', text: `Fine print on the contract: "The undersigned shall not seek the undersigned." I broke it the second I woke up curious. That's why everything down here wants me dead. I'm not a cop on a case. I'm the breach.` },
+    { id: 'v4', floor: 5, title: 'The Unwritten Name', text: `Last page. My handwriting. "If you're reading this, you didn't listen. Good. Marlowe wouldn't have either. My name is Vell. I gave it away for a friend. If you want it back, take it from the one holding it — and it's holding a pen."` }
+  ];
+  const SUSPECTS = [
+    { name: 'THE ARCHIVIST OF ASH', role: 'Clerk of the Index', motive: 'Files every erasure. Never asks whose hand signed the order.' },
+    { name: 'THE HOLLOW SERAPH', role: 'Former Internal Affairs', motive: 'I put it in chains. Angels hold grudges the way stone holds cold.' },
+    { name: 'THE PALE SOVEREIGN', role: 'Keeper of the Dead', motive: 'Holds my partner\'s bones as collateral. Someone paid his debt.' },
+    { name: 'WARDEN OF THE BLACK BELL', role: 'Counter of Erasures', motive: 'Rang twice the night I vanished. Remembers a visitor in my coat.' },
+    { name: 'THE ETERNAL SCRIBE', role: 'Author of the City', motive: 'Edits lives for mercy. Published the draft where I don\'t exist.' }
+  ];
+  const GUARDIAN_LINES = [
+    { intro: ['"Name?" it asks. "Don\'t have one," I say. It reaches for the VOID stamp.', '"Back again. Your file is still void, Inspector."', '"I could file you properly this time. Hold still."'], fall: '"Not my signature," it rasps. "I only file what I am given."' },
+    { intro: ['Wings of quill, eyes like an open warrant. It remembers the cuffs.', '"Still digging, Inspector? The dead have better manners."', '"One of these nights you\'ll stay buried. I\'ll file the report myself."'], fall: '"Ask who keeps the dead from staying dead," it whispers, and goes quiet.' },
+    { intro: ['A throne of ribs. One of them wears a badge I know.', '"Marlowe sends his regards. He has no choice in the matter."', '"Your debt is paid, Inspector. Why do you keep coming to collect?"'], fall: '"You signed it," the bones chatter. "You signed it. You signed it."' },
+    { intro: ['The Black Bell swings once. It knows the shape of my name.', '"Two tolls that night. You hear them still, don\'t you?"', '"Ring it yourself this time. You know how. You\'ve done it before."'], fall: '"You asked me not to let you find this," it says. "I tried."' },
+    { intro: ['The Eternal Scribe looks up from its desk. "You weren\'t supposed to read this far."', '"Another draft. Another reader who won\'t close the book."', '"Every time you come, I write you a little shorter."'], fall: '"Editing," it whispers as the pen falls, "was mercy."' }
+  ];
+  const CHRONICLER_LINES = {
+    first: '"New face, no name. Sit down, Inspector — the Sanctum eats tourists. Take a contract. The ink pays."',
+    death: [
+      '"Back so soon? The ink didn\'t keep you. It rarely does."',
+      '"You died with your coat buttoned. Professional."',
+      '"Every corpse down there is a rough draft. Write a better one."',
+      '"Chalk outline\'s still wet. Step around it on your way down."',
+      '"They say you never hear the shot. Down here you hear everything."'
+    ],
+    win: '"You closed the Grimoire and still came back. Some cases don\'t let a man go."',
+    pages: n => n >= 20 ? '"You know the whole story now, Vell. Whether you like it is another case."'
+      : n >= 12 ? `"${n} pages. You\'re close enough to smell the ink on the culprit\'s hands."`
+      : n >= 5 ? `"${n} pages in the file. The picture\'s starting to look like somebody."` : null
+  };
+
+  // =========================================================================
+  // 3f. DEDUCTION — "TONIGHT'S COURIER"
+  // Each run one guardian secretly carried the erasure order. Clues clear the
+  // innocent by referencing their known habits; the player matches them up.
+  // =========================================================================
+  const SUSPECT_TRAITS = [
+    ['Stamps every page it touches', 'Tends the ash furnaces', 'Never leaves the Nave'],
+    ['Sheds feathers like guilt', 'Once had wings', 'Reads every order it carries (ex-Internal Affairs)'],
+    ['Trades only in bone', 'Death follows its steps', 'Never hurries'],
+    ['A bell rings with its every step', 'Hands of braided rope', 'Only ever climbs'],
+    ['Lets no other hand hold its pen', 'Spells without error', 'Its ink dries the instant it lands']
+  ];
+  const ALIBI_CLUES = [
+    ['The order carried no stamp. Whoever held it didn\'t stamp things on reflex.',
+     'Not a fleck of ash on the courier\'s route. Nobody from the furnaces walked it.',
+     'The order left the Nave at midnight. The courier was someone who leaves the Nave.'],
+    ['Not one feather on the floor of the courier\'s route. Nothing shed anything.',
+     'The courier walked every step. Something that remembers wings would never walk.',
+     'The seal on the order was never broken. The courier didn\'t read what it carried.'],
+    ['The ferryman was paid in coin, not bone.',
+     'Nothing died along the courier\'s route. Not even a candle.',
+     'The courier was in a hurry. Out of breath, the witness said.'],
+    ['The order moved in total silence. Not a single bell, all night.',
+     'No rope fibers in the wax seal. Clean hands carried it.',
+     'The courier came down the tower stairs, not up them.'],
+    ['The order was written in a hand other than its author\'s.',
+     'The courier misspelled "Sanctum" on the receipt.',
+     'The ink on the order was still wet hours later.']
+  ];
+  let caseState = null;
+
+  // =========================================================================
+  // 3g. REDACTION — "THE LAW OF THE SANCTUM"
+  // Redaction Bars strike a line from the Sanctum's rules for the rest of the run.
+  // =========================================================================
+  const LAWS = [
+    { id: 'spikes',  parts: ['Iron grates impale ', 'all who tread on them', '.'],      swap: 'only the guilty',          effect: 'Spike grates no longer harm you.' },
+    { id: 'bolts',   parts: ['Ink bolts fly ', 'swift and true', '.'],                   swap: 'slow as sermons',          effect: 'Enemy projectiles are 25% slower.' },
+    { id: 'crowns',  parts: ['Crowned Elites bear ', 'their dark gifts', '.'],           swap: 'nothing but the crown',    effect: 'Elite affixes are stripped from every foe.' },
+    { id: 'hunger',  parts: ['Hunger ', 'gnaws at the living', '.'],                     swap: 'forgets your name',        effect: 'Satiety no longer drains.' },
+    { id: 'flasks',  parts: ['The Ashen Flask ', 'refills only with time', '.'],         swap: 'refills at every Sanctum', effect: 'Flasks refill fully on each new Sanctum.' },
+    { id: 'phases',  parts: ['Every Guardian ', 'has a second face', '.'],               swap: 'shows one face fewer',     effect: 'Guardians lose their last phase.' },
+    { id: 'shrine',  parts: ['A reliquary offers ', 'what it offers', '.'],              swap: 'one relic more',           effect: 'Every Relic draft offers +1 choice.' },
+    { id: 'pain',    parts: ['The first wound in a room ', 'always bleeds', '.'],        swap: 'never lands',              effect: 'The first hit you take in each room is negated.' },
+    { id: 'peddler', parts: ['The Peddler ', 'names his price', '.'],                    swap: 'gives his first ware away', effect: 'Your first purchase at each Merchant is free.' },
+    { id: 'decree',  parts: ['A Decree ', 'binds every Sanctum', '.'],                   swap: 'binds no one',             effect: 'Floor Decrees no longer apply.' },
+    { id: 'ambush',  parts: ['The ink ', 'hides a second wave', '.'],                    swap: 'hides nothing',            effect: 'Ambush rooms lose their second wave.' }
+  ];
+  let redactedLaws = new Set();
+  function isRedacted(id) { return redactedLaws.has(id); }
+  function lawById(id) {
+    const m = /^blot(\d+)$/.exec(id);
+    if (m) { const b = BLOT_LEVELS[Number(m[1]) - 1]; return { id, parts: [`Blot ${b.lvl}, ${b.name}: `, b.desc.replace(/\.$/, ''), '.'], swap: 'struck from the record', effect: `Blot ${b.lvl} no longer applies.` }; }
+    return LAWS.find(l => l.id === id);
+  }
+
+  const EPITAPHS = [
+    'The ink dried. Nobody signed for the body.',
+    'Another blank page in a city full of them.',
+    'Case suspended. Detective permanently off duty.',
+    'The rain took the chalk outline before anyone drew it.',
+    'Somewhere a bell rang once. Nobody counted.'
+  ];
+
+  // =========================================================================
+  // 3b. BLOT LEVELS (Ascension / Heat): unlocked one at a time by winning runs
+  // =========================================================================
+  const BLOT_LEVELS = [
+    { lvl: 1,  name: 'Thickened Ink',   desc: 'Enemies have +15% Vitality.' },
+    { lvl: 2,  name: 'Dry Flask',       desc: 'Begin the run with no Ashen Flask charge.' },
+    { lvl: 3,  name: 'Crowned Host',    desc: 'Every combat room fields one extra Crowned Elite.' },
+    { lvl: 4,  name: 'Peddler\'s Greed', desc: 'Merchant prices are 25% higher.' },
+    { lvl: 5,  name: 'Swift Bolts',     desc: 'Enemy projectiles fly 20% faster.' },
+    { lvl: 6,  name: 'Iron Guardians',  desc: 'Sanctum Guardians have +25% Vitality.' },
+    { lvl: 7,  name: 'Thin Blood',      desc: 'Vitality orbs heal half as much.' },
+    { lvl: 8,  name: 'Sharpened Host',  desc: 'Enemies deal +15% damage.' },
+    { lvl: 9,  name: 'Narrow Choice',   desc: 'Relic drafts offer one fewer choice.' },
+    { lvl: 10, name: 'Famine',          desc: 'Satiety drains 50% faster.' }
+  ];
+  let blotLevel = 0;
+  function blot(n) { return blotLevel >= n && !redactedLaws.has('blot' + n); }
+
+  // =========================================================================
+  // 3c. SANCTUM GUARDIANS: each floor's boss has its own pattern kit & phases
+  // =========================================================================
+  const FINAL_FLOOR = 5;
+  const BOSS_KITS = [
+    { phases: [['ring', 'rain', 'bell'],            ['ring', 'rain', 'summon', 'bell']] },                  // I   Archivist of Ash
+    { phases: [['dash', 'spiral', 'beams'],         ['dash', 'spiral', 'blink', 'beams']] },                // II  Hollow Seraph
+    { phases: [['summon', 'ring', 'dash'],          ['summon', 'rain', 'dash', 'ring']] },                  // III Pale Sovereign
+    { phases: [['bell', 'beams', 'ring'],           ['bell', 'rain', 'beams', 'bell', 'ring']] },           // IV  Warden of the Black Bell
+    { phases: [['spiral', 'dash', 'ring', 'rain'],  ['spiral', 'beams', 'summon', 'dash', 'rain'], ['blink', 'spiral', 'rain', 'beams', 'dash', 'summon']] } // V Eternal Scribe
+  ];
+  const BOSS_LORE = [
+    'Keeper of the first index. Calls ink-rain from the vaulted ceiling and rings the nave bell.',
+    'A wingless angel of quill and bone. Sweeps the room in cleaving dives and spiralling hymns.',
+    'Sovereign of the ossuary. Never fights alone — the dead answer its summons.',
+    'The bell that tolls for every reader. Its shockwaves and searing beams overlap without mercy.',
+    'Author of the Sanctum. Three phases; it rewrites its own pattern as each seal breaks.'
   ];
 
   // =========================================================================
@@ -1708,7 +2151,7 @@
 
   function generateFloor(floorNum, seed) {
     const rng = mulberry32(seed + floorNum * 9973);
-    const targetRooms = Math.min(11, 7 + floorNum);
+    const targetRooms = Math.min(14, 9 + floorNum);
     const grid = new Map();
     const key = (x, y) => `${x},${y}`;
     const dirs = [
@@ -1757,38 +2200,284 @@
     }
     bossRoom.type = 'BOSS';
 
-    // Pick Shrine & Merchant rooms from remaining non-start, non-boss rooms
+    // Service rooms: Shrine & Merchant every floor; two of Curse/Forge/Well rotate in.
+    // Dead-end rooms are preferred for service rooms so exploring side branches is rewarded,
+    // and the remainder stay combat rooms so every Sanctum has real fighting between rewards.
     const candidates = rooms.filter(r => r.type === 'COMBAT');
-    if (candidates.length >= 1) {
-      const idx = Math.floor(rng() * candidates.length);
-      candidates[idx].type = 'SHRINE';
-      candidates.splice(idx, 1);
-    }
-    if (candidates.length >= 1) {
-      const idx = Math.floor(rng() * candidates.length);
-      candidates[idx].type = 'MERCHANT';
-      candidates.splice(idx, 1);
-    }
-    if (candidates.length >= 2) {
-      const idx = Math.floor(rng() * candidates.length);
-      candidates[idx].type = 'CURSE';
-      candidates.splice(idx, 1);
-    }
-    if (candidates.length >= 2) {
-      const idx = Math.floor(rng() * candidates.length);
-      candidates[idx].type = 'FORGE';
-      candidates.splice(idx, 1);
-    }
-    if (candidates.length >= 2) {
-      const idx = Math.floor(rng() * candidates.length);
-      candidates[idx].type = 'WELL';
-      candidates.splice(idx, 1);
-    }
+    const doorCount = r => Object.values(r.doors).filter(Boolean).length;
+    const takeRoom = (type) => {
+      if (candidates.length < 2) return;
+      const leaves = candidates.filter(r => doorCount(r) === 1);
+      const src = leaves.length && rng() < 0.75 ? leaves : candidates;
+      const pick = src[Math.floor(rng() * src.length)];
+      pick.type = type;
+      candidates.splice(candidates.indexOf(pick), 1);
+    };
+    takeRoom('SHRINE');
+    takeRoom('MERCHANT');
+    const extras = ['CURSE', 'FORGE', 'WELL'];
+    extras.splice(Math.floor(rng() * extras.length), 1);
+    extras.forEach(takeRoom);
+
+    // One combat room per Sanctum hides a Case Page, surfaced when the room is cleared
+    const evCands = rooms.filter(r => r.type === 'COMBAT');
+    if (evCands.length) evCands[Math.floor(rng() * evCands.length)].hasEvidence = true;
 
     // Populate props, tiles, and entities for each room
     for (const rm of rooms) populateRoom(rm, floorNum, rng);
 
     return { rooms, startRoom, bossRoom, grid, floorNum, seed };
+  }
+
+
+  // =========================================================================
+  // 5b. HAND-DESIGNED SANCTUM LAYOUTS
+  // 15x9 interior grids (tile cols 1-15, rows 1-9). Legend:
+  //   O pillar   o statue (small pillar)   ^ spike grate   B ink barrel   u urn   . floor
+  // Door lanes (centre column rows 1-2 / 8-9, centre row cols 1-2 / 14-15) are always kept clear.
+  // Layouts are mirrored at random, so each one plays four ways.
+  // =========================================================================
+  const SANCTUM_LAYOUTS = [
+    { // I — THE ASHEN NAVE: pews, transepts, a collapsed choir
+      combat: [
+        { name: 'The Nave Aisles', map: [
+          '...............',
+          '..O.O.....O.O..',
+          '...u...........',
+          '..O.O.....O.O..',
+          '.......^.......',
+          '..O.O.....O.O..',
+          '...........B...',
+          '..O.O.....O.O..',
+          '...............'] },
+        { name: 'The Transept Cross', map: [
+          '...............',
+          '...u.......u...',
+          '.....O...O.....',
+          '...O.......O...',
+          '.......B.......',
+          '...O.......O...',
+          '.....O...O.....',
+          '...u.......u...',
+          '...............'] },
+        { name: 'The Collapsed Choir', map: [
+          '..O............',
+          '...O......u....',
+          '....O..........',
+          '.........^.....',
+          '..u............',
+          '.....^.........',
+          '..........O....',
+          '....u...B..O...',
+          '............O..'] }
+      ],
+      boss: { name: 'The High Altar', map: [
+          '...............',
+          '...............',
+          '...O.......O...',
+          '...............',
+          '...............',
+          '...............',
+          '...O.......O...',
+          '...............',
+          '...............'] }
+    },
+    { // II — CATACOMBS OF QUILL: burial corridors and niche walls
+      combat: [
+        { name: 'The Burial Corridors', map: [
+          '...............',
+          '.OOOO.....OOOO.',
+          '.......u.......',
+          '..OOO.....OOO..',
+          '...............',
+          '..OOO.....OOO..',
+          '.......B.......',
+          '.OOOO.....OOOO.',
+          '...............'] },
+        { name: 'The Niche Walls', map: [
+          '...............',
+          '.O.O.O...O.O.O.',
+          '.O...........O.',
+          '.O..OOO.OOO..O.',
+          '...............',
+          '.O..OOO.OOO..O.',
+          '.O.....u.....O.',
+          '.O.O.O...O.O.O.',
+          '...............'] },
+        { name: 'The Sarcophagus Hall', map: [
+          '...............',
+          '...OO.....OO...',
+          '...OO..u..OO...',
+          '...............',
+          '......B.B......',
+          '...............',
+          '...OO..u..OO...',
+          '...OO.....OO...',
+          '...............'] }
+      ],
+      boss: { name: 'The Seraph\'s Crypt', map: [
+          '...............',
+          '..o.........o..',
+          '...............',
+          '...............',
+          '...............',
+          '...............',
+          '...............',
+          '..o.........o..',
+          '...............'] }
+    },
+    { // III — THE PALE OSSUARY: spike gardens and bone rings
+      combat: [
+        { name: 'The Field of Grates', map: [
+          '...............',
+          '..^...^...^....',
+          '...........u...',
+          '....^...^...^..',
+          '...............',
+          '..^...^...^....',
+          '...u...........',
+          '....^...^...^..',
+          '...............'] },
+        { name: 'The Bone Ring', map: [
+          '...............',
+          '.....OO.OO.....',
+          '...O.......O...',
+          '..O....^....O..',
+          '.......^.......',
+          '..O....^....O..',
+          '...O.......O...',
+          '.....OO.OO.....',
+          '...............'] },
+        { name: 'The Charnel Pits', map: [
+          '..u.........u..',
+          '...OOO...OOO...',
+          '...O^.....^O...',
+          '...O.......O...',
+          '.......B.......',
+          '...O.......O...',
+          '...O^.....^O...',
+          '...OOO...OOO...',
+          '..u.........u..'] }
+      ],
+      boss: { name: 'The Throne of Ribs', map: [
+          '...............',
+          '..^.........^..',
+          '...............',
+          '....o.....o....',
+          '...............',
+          '....o.....o....',
+          '...............',
+          '..^.........^..',
+          '...............'] }
+    },
+    { // IV — BELLTOWER OF INK: bell chambers, rope galleries, clockwork stairs
+      combat: [
+        { name: 'The Bell Chamber', map: [
+          '...............',
+          '...O.O...O.O...',
+          '...............',
+          '.O...OO.OO...O.',
+          '.....O...O.....',
+          '.O...OO.OO...O.',
+          '...B...........',
+          '...O.O...O.O...',
+          '...............'] },
+        { name: 'The Rope Gallery', map: [
+          '...............',
+          '..O...O.O...O..',
+          '..O.........O..',
+          '..O...O.O...O..',
+          '.......u.......',
+          '..O...O.O...O..',
+          '..O.........O..',
+          '..O...O.O...O..',
+          '...............'] },
+        { name: 'The Clockwork Stair', map: [
+          '...............',
+          '.OO.........OO.',
+          '...OO.....OO...',
+          '.....^...^.....',
+          '...B.......B...',
+          '.....^...^.....',
+          '...OO.....OO...',
+          '.OO.........OO.',
+          '...............'] }
+      ],
+      boss: { name: 'Beneath the Black Bell', map: [
+          '...............',
+          '...............',
+          '..O.........O..',
+          '...............',
+          '...............',
+          '...............',
+          '..O.........O..',
+          '...............',
+          '...............'] }
+    },
+    { // V — THE ABYSSAL ARCHIVE: stacks, reading rooms, the index labyrinth
+      combat: [
+        { name: 'The Stacks', map: [
+          '...............',
+          '.OOOO.....OOOO.',
+          '.......u.......',
+          '...OOOO.OOOO...',
+          '...............',
+          '...OOOO.OOOO...',
+          '.......B.......',
+          '.OOOO.....OOOO.',
+          '...............'] },
+        { name: 'The Reading Room', map: [
+          '...............',
+          '..OO..u.u..OO..',
+          '..O.........O..',
+          '.....O...O.....',
+          '.......^.......',
+          '.....O...O.....',
+          '..O.........O..',
+          '..OO..u.u..OO..',
+          '...............'] },
+        { name: 'The Labyrinth Index', map: [
+          '...............',
+          '.O.OOO...OOO.O.',
+          '.O...........O.',
+          '.OOO..O.O..OOO.',
+          '...............',
+          '.OOO..O.O..OOO.',
+          '.O.....u.....O.',
+          '.O.OOO...OOO.O.',
+          '...............'] }
+      ],
+      boss: { name: 'The Author\'s Desk', map: [
+          '...............',
+          '...............',
+          '..OO.......OO..',
+          '...............',
+          '...............',
+          '...............',
+          '..OO.......OO..',
+          '...............',
+          '...............'] }
+    }
+  ];
+
+  function applyLayout(rm, layout, rng) {
+    const flipX = rng() < 0.5, flipY = rng() < 0.5;
+    rm.layoutName = layout.name;
+    let spikeN = 0;
+    layout.map.forEach((row, ry) => {
+      for (let cx = 0; cx < row.length; cx++) {
+        const ch = row[cx];
+        if (ch === '.') continue;
+        const col = (flipX ? 14 - cx : cx) + 1;
+        const r = (flipY ? 8 - ry : ry) + 1;
+        const x = col * TILE + TILE / 2, y = r * TILE + TILE / 2;
+        if (ch === 'O') rm.pillars.push({ x, y, r: 22 });
+        else if (ch === 'o') rm.pillars.push({ x, y, r: 16, statue: true });
+        else if (ch === '^') rm.spikes.push({ x, y, r: 20, phase: ((col + r) % 3) * 1.07 + (spikeN++ % 2) * 0.2 });
+        else if (ch === 'B') rm.barrels.push({ x, y, r: 15, exploded: false });
+        else if (ch === 'u') rm.urns.push({ x, y, r: 14, hp: 1, broken: false });
+      }
+    });
   }
 
   function createRoomData(gx, gy, type, floorNum, rng) {
@@ -1911,6 +2600,8 @@
         offers.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
       }
       rm.questOffers = offers;
+      // Guaranteed provisions each Sanctum: hunger is a resource to manage, never a dice roll
+      if (floorNum >= 2) rm.pickups.push({ type: 'RATION', x: ROOM_W / 2 + 90, y: ROOM_H / 2 + 40, vx: 0, vy: 0, val: 1 });
       rm.interactables.push({
         type: 'QUEST',
         x: ROOM_W / 2 - 140,
@@ -1920,63 +2611,40 @@
         label: '[E] SPEAK TO THE CHAINED CHRONICLER'
       });
     } else if (rm.type === 'COMBAT') {
-      const pattern = Math.floor(rng() * 4);
-      if (pattern === 0) {
-        [[4.5, 3.5], [ROOM_COLS - 4.5, 3.5], [4.5, ROOM_ROWS - 3.5], [ROOM_COLS - 4.5, ROOM_ROWS - 3.5]]
-          .forEach(([px, py]) => rm.pillars.push({ x: px * TILE, y: py * TILE, r: 22 }));
-      } else if (pattern === 1) {
-        [[6.5, 5.5], [ROOM_COLS - 6.5, 5.5]]
-          .forEach(([px, py]) => rm.pillars.push({ x: px * TILE, y: py * TILE, r: 24 }));
-      } else if (pattern === 2) {
-        [[8.5, 3.5], [8.5, ROOM_ROWS - 3.5]]
-          .forEach(([px, py]) => rm.pillars.push({ x: px * TILE, y: py * TILE, r: 22 }));
-      }
-      // Interactive floor spike grates (rhythmic hazard)
-      if (rng() < 0.65) {
-        const sc = 2 + Math.floor(rng() * 2);
-        for (let i = 0; i < sc; i++) {
-          const sx = (3.5 + rng() * (ROOM_COLS - 7)) * TILE;
-          const sy = (3.0 + rng() * (ROOM_ROWS - 6)) * TILE;
-          if (!collidesPillar(rm, sx, sy, 32)) {
-            rm.spikes.push({ x: sx, y: sy, r: 20, phase: i * 1.4 });
-          }
-        }
-      }
-      // Explosive ink barrels
-      const barrelCount = 1 + Math.floor(rng() * 2);
-      for (let i = 0; i < barrelCount; i++) {
-        const bx = (3.2 + rng() * (ROOM_COLS - 6.4)) * TILE;
-        const by = (2.8 + rng() * (ROOM_ROWS - 5.6)) * TILE;
-        if (!collidesPillar(rm, bx, by, 28)) {
-          rm.barrels.push({ x: bx, y: by, r: 15, exploded: false });
-        }
-      }
-
-      // Breakable urns
-      const urnCount = 3 + Math.floor(rng() * 4);
-      for (let i = 0; i < urnCount; i++) {
+      // Hand-designed arena for this Sanctum, randomly mirrored
+      const set = SANCTUM_LAYOUTS[Math.min(SANCTUM_LAYOUTS.length - 1, floorNum - 1)];
+      applyLayout(rm, set.combat[Math.floor(rng() * set.combat.length)], rng);
+      // A couple of extra loose urns in open floor
+      for (let i = 0; i < 2; i++) {
         const ux = (2.8 + rng() * (ROOM_COLS - 5.6)) * TILE;
         const uy = (2.5 + rng() * (ROOM_ROWS - 5.0)) * TILE;
-        if (!collidesPillar(rm, ux, uy, 26)) {
-          rm.urns.push({ x: ux, y: uy, r: 14, hp: 1, broken: false });
-        }
+        if (!collidesPillar(rm, ux, uy, 26)) rm.urns.push({ x: ux, y: uy, r: 14, hp: 1, broken: false });
       }
-      // Enemies scaled by floor
-      const count = 3 + floorNum + Math.floor(rng() * 3);
-      const pool = ['thrall', 'acolyte', 'hound'];
-      if (floorNum >= 2) pool.push('warden', 'wraith', 'weaver');
-      else if (rng() < 0.45) pool.push('wraith');
-
-      for (let i = 0; i < count; i++) {
-        const kind = pool[Math.floor(rng() * pool.length)];
+      // Enemies scaled by floor, drawn from a floor-themed roster so each Sanctum plays differently
+      const pool = ENEMY_POOLS[Math.min(ENEMY_POOLS.length - 1, floorNum - 1)];
+      const pickKind = () => pool[Math.floor(rng() * pool.length)];
+      const placeFoe = (kind, elite) => {
         let ex, ey, tries = 0;
         do {
           ex = (3 + rng() * (ROOM_COLS - 6)) * TILE;
           ey = (2.5 + rng() * (ROOM_ROWS - 5)) * TILE;
           tries++;
-        } while (collidesPillar(rm, ex, ey, 30) && tries < 20);
+        } while ((collidesPillar(rm, ex, ey, 30) || rm.spikes.some(sp => Math.hypot(sp.x - ex, sp.y - ey) < 40) || Math.hypot(ex - ROOM_W / 2, ey - ROOM_H / 2) < 70) && tries < 30);
+        return makeEnemy(kind, ex, ey, floorNum, elite, rng);
+      };
+      // Ambush rooms hold a second wave in reserve; total pressure is split across both waves
+      const isAmbush = floorNum >= 2 && rng() < 0.22 + floorNum * 0.04;
+      const total = 3 + floorNum + Math.floor(rng() * 3);
+      const count = isAmbush ? Math.ceil(total * 0.6) : total;
+      for (let i = 0; i < count; i++) {
         const isElite = (i === 0 && (floorNum >= 2 || rng() < 0.35));
-        rm.enemies.push(makeEnemy(kind, ex, ey, floorNum, isElite));
+        rm.enemies.push(placeFoe(pickKind(), isElite));
+      }
+      if (blot(3)) rm.enemies.push(placeFoe(pickKind(), true));
+      if (isAmbush) {
+        rm.waves = [];
+        const w2 = Math.max(2, total - count + 1);
+        for (let i = 0; i < w2; i++) rm.waves.push(placeFoe(pickKind(), i === 0 && floorNum >= 3));
       }
     } else if (rm.type === 'SHRINE') {
       rm.interactables.push({
@@ -2029,9 +2697,8 @@
         label: '[E] COMMUNE WITH FORBIDDEN ALTAR'
       });
     } else if (rm.type === 'BOSS') {
-      // Four grand cathedral pillars near corners
-      [[4, 3], [ROOM_COLS - 4, 3], [4, ROOM_ROWS - 3], [ROOM_COLS - 4, ROOM_ROWS - 3]]
-        .forEach(([px, py]) => rm.pillars.push({ x: px * TILE, y: py * TILE, r: 22 }));
+      // Each guardian fights in its own hand-built arena
+      applyLayout(rm, SANCTUM_LAYOUTS[Math.min(SANCTUM_LAYOUTS.length - 1, floorNum - 1)].boss, rng);
       rm.enemies.push(makeBoss(ROOM_W / 2, ROOM_H / 2 - 20, floorNum));
     }
   }
@@ -2046,9 +2713,11 @@
   // =========================================================================
   // 6. ENEMY & BOSS DEFINITIONS
   // =========================================================================
-  function makeEnemy(kind, x, y, floorNum, isElite) {
+  function makeEnemy(kind, x, y, floorNum, isElite, rng) {
+    const R = rng || Math.random;
     const oathMul = penitentOath ? 1.35 : 1.0;
-    const scale = (1 + (floorNum - 1) * 0.28) * (isElite ? 1.65 : 1.0) * oathMul;
+    const scale = (1 + (floorNum - 1) * 0.28) * (isElite ? 1.65 : 1.0) * oathMul * (blot(1) ? 1.15 : 1.0);
+    const dmgMul = blot(8) ? 1.15 : 1.0;
     const base = {
       id: Math.random().toString(36).slice(2),
       kind, x, y, vx: 0, vy: 0,
@@ -2060,7 +2729,7 @@
       teleAngle: 0,
       isBoss: false,
       isElite: !!isElite,
-      affix: isElite ? ELITE_AFFIXES[Math.floor(Math.random() * ELITE_AFFIXES.length)] : null,
+      affix: isElite && !isRedacted('crowns') ? ELITE_AFFIXES[Math.floor(R() * ELITE_AFFIXES.length)] : null,
       posture: 0,
       maxPosture: isElite ? 75 : 42,
       staggerTimer: 0,
@@ -2069,26 +2738,40 @@
       bleedTick: 0
     };
     if (kind === 'thrall') {
-      return Object.assign(base, { r: 15, hp: Math.round(42 * scale), maxHp: Math.round(42 * scale), speed: 92, dmg: 12 + floorNum * 2, ink: 8 });
+      return finishEnemy(Object.assign(base, { r: 15, hp: Math.round(42 * scale), maxHp: Math.round(42 * scale), speed: 92, dmg: 12 + floorNum * 2, ink: 8 }), dmgMul);
     }
     if (kind === 'acolyte') {
-      return Object.assign(base, { r: 15, hp: Math.round(36 * scale), maxHp: Math.round(36 * scale), speed: 68, dmg: 11 + floorNum * 2, ink: 10 });
+      return finishEnemy(Object.assign(base, { r: 15, hp: Math.round(36 * scale), maxHp: Math.round(36 * scale), speed: 68, dmg: 11 + floorNum * 2, ink: 10 }), dmgMul);
     }
     if (kind === 'hound') {
-      return Object.assign(base, { r: 14, hp: Math.round(38 * scale), maxHp: Math.round(38 * scale), speed: 112, dmg: 14 + floorNum * 2, ink: 10, dashTime: 0 });
+      return finishEnemy(Object.assign(base, { r: 14, hp: Math.round(38 * scale), maxHp: Math.round(38 * scale), speed: 112, dmg: 14 + floorNum * 2, ink: 10, dashTime: 0 }), dmgMul);
     }
     if (kind === 'warden') {
-      return Object.assign(base, { r: 21, hp: Math.round(88 * scale), maxHp: Math.round(88 * scale), speed: 54, dmg: 18 + floorNum * 3, ink: 16 });
+      return finishEnemy(Object.assign(base, { r: 21, hp: Math.round(88 * scale), maxHp: Math.round(88 * scale), speed: 54, dmg: 18 + floorNum * 3, ink: 16 }), dmgMul);
     }
     if (kind === 'weaver') {
-      return Object.assign(base, { r: 15, hp: Math.round(52 * scale), maxHp: Math.round(52 * scale), speed: 96, dmg: 12 + floorNum * 2, ink: 14 });
+      return finishEnemy(Object.assign(base, { r: 15, hp: Math.round(52 * scale), maxHp: Math.round(52 * scale), speed: 96, dmg: 12 + floorNum * 2, ink: 14 }), dmgMul);
     }
     // wraith
-    return Object.assign(base, { r: 15, hp: Math.round(48 * scale), maxHp: Math.round(48 * scale), speed: 78, dmg: 13 + floorNum * 2, ink: 13 });
+    return finishEnemy(Object.assign(base, { r: 15, hp: Math.round(48 * scale), maxHp: Math.round(48 * scale), speed: 78, dmg: 13 + floorNum * 2, ink: 13 }), dmgMul);
   }
 
+  function finishEnemy(e, dmgMul) {
+    e.dmg = Math.round(e.dmg * dmgMul);
+    if (e.affix === 'HASTED') e.speed = Math.round(e.speed * 1.4);
+    return e;
+  }
+
+  const ENEMY_POOLS = [
+    ['thrall', 'thrall', 'acolyte', 'hound', 'wraith'],                    // I   Ashen Nave: basics
+    ['thrall', 'acolyte', 'hound', 'wraith', 'warden'],                    // II  Catacombs: wardens arrive
+    ['acolyte', 'hound', 'wraith', 'warden', 'weaver', 'weaver'],          // III Ossuary: webs & bolts
+    ['hound', 'wraith', 'warden', 'weaver', 'acolyte', 'warden'],          // IV  Belltower: heavy hitters
+    ['wraith', 'warden', 'weaver', 'hound', 'acolyte', 'thrall']           // V   Archive: everything
+  ];
+
   function makeBoss(x, y, floorNum) {
-    const hp = Math.round((360 + (floorNum - 1) * 210) * (penitentOath ? 1.35 : 1.0));
+    const hp = Math.round((360 + (floorNum - 1) * 210) * (penitentOath ? 1.35 : 1.0) * (blot(6) ? 1.25 : 1.0) * (floorNum >= FINAL_FLOOR ? 1.2 : 1.0));
     return {
       id: 'boss_' + floorNum,
       kind: 'boss',
@@ -2098,8 +2781,13 @@
       r: 32,
       hp, maxHp: hp,
       speed: 74 + floorNum * 6,
-      dmg: 18 + floorNum * 3,
+      dmg: Math.round((18 + floorNum * 3) * (blot(8) ? 1.15 : 1.0)),
       ink: 55 + floorNum * 20,
+      kit: BOSS_KITS[Math.min(BOSS_KITS.length - 1, floorNum - 1)],
+      bossPhase: 0,
+      spiralTime: 0,
+      spiralAngle: 0,
+      teleLine: false,
       hitFlash: 0,
       chillTimer: 0,
       state: 'IDLE',
@@ -2129,8 +2817,129 @@
 
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
-  let visualMode = 0; // 0: Woodcut Etch, 1: High-Contrast Noir, 2: Crisp Ink, 3: 1-Bit Dither
-  const VISUAL_LABELS = ['ETCH', 'NOIR', 'CRISP', 'DITHER'];
+  let visualMode = 0; // 0: Woodcut Etch, 1: High-Contrast Noir, 2: Crisp Ink, 3: 1-Bit Dither, 4: Projected Film Print
+  const VISUAL_LABELS = ['ETCH', 'NOIR', 'CRISP', 'DITHER', 'FILM'];
+  const FILM_MODE = 4;
+  try { const vm = Number(localStorage.getItem('inkbound_visual_mode')); if (vm >= 0 && vm < VISUAL_LABELS.length) visualMode = vm; } catch (e) {}
+
+  // =========================================================================
+  // 7b. FILM PRINT POST-PROCESS (WebGL2): the finished 2D frame is "projected" as an aged
+  // silver print — tone curve, sepia, grain, flicker, gate weave, scratches, dust, burned
+  // edges, halation. Damage tracks the run: the print grows harsher as Vitality falls,
+  // and the gate jumps on heavy hits. Falls back to the 2D look if WebGL2 is unavailable.
+  // =========================================================================
+  const FilmFX = (() => {
+    const fc = document.getElementById('film-canvas');
+    let gl = null, prog = null, tex = null, U = {}, ok = false, tried = false;
+    let jump = 0, frame = 0;
+    const VS = `#version 300 es
+      in vec2 p; out vec2 vUv;
+      void main() { vUv = p * .5 + .5; vUv.y = 1. - vUv.y; gl_Position = vec4(p, 0., 1.); }`;
+    const FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv; out vec4 o;
+      uniform sampler2D uTex; uniform vec2 uRes; uniform float uFrame, uStr, uSepia, uJump, uFlash;
+      float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+      float h2(vec2 q) { return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+      float vn(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f);
+        return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 q) { float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * vn(q); q *= 2.03; a *= .5; } return s * 1.14; }
+      float lum(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
+      void main() {
+        float f = uFrame;
+        // gate weave: a slow lateral drift, a vertical bob, and the occasional perforation jump
+        vec2 uv = vUv + vec2((vn(vec2(f * .07, 1.3)) - .5) * .0016, (vn(vec2(2.7, f * .05)) - .5) * .0024) * uStr;
+        uv.y += uJump * .045;
+        uv = fract(uv);
+        vec2 px = 1. / uRes;
+        float L = lum(texture(uTex, uv).rgb);
+        // halation: bright areas bloom softly into the emulsion
+        float hb = 0.;
+        hb += lum(texture(uTex, uv + px * vec2(3., 2.)).rgb) + lum(texture(uTex, uv + px * vec2(-3., -2.)).rgb);
+        hb += lum(texture(uTex, uv + px * vec2(-2., 3.)).rgb) + lum(texture(uTex, uv + px * vec2(2., -3.)).rgb);
+        hb *= .25; L += max(0., hb - .62) * .55;
+        // print tone: S-curve, crushed black ~.055, paper white ~.93
+        L = clamp(L * 1.08, 0., 1.); L = mix(L, L * L * (3. - 2. * L), .45); L = .05 + L * .88;
+        // projector flicker + uneven density across the frame
+        L *= 1. + (h1(f) - .5) * .075 * uStr;
+        L *= 1. + (vn(uv * 3.1 + vec2(f * .013, -f * .009)) - .5) * .09 * uStr;
+        // two-octave silver grain, new every frame
+        vec2 g = uv * uRes;
+        L += ((h2(g + f * 17.3) - .5) * .13 + (h2(floor(g * .5) + f * 9.1) - .5) * .09) * (.45 + .5 * uStr);
+        // vertical scratches that wander between shots: pale = scraped emulsion, dark = negative dirt
+        for (int i = 0; i < 3; i++) {
+          float fi = float(i), seg = floor(f / (9. + fi * 5.)) + fi * 31.;
+          if (h1(seg * 1.7) > .45 + .2 * (1. - uStr)) continue;
+          float x = h1(seg) + sin(f * .11 + fi) * .002;
+          float d = abs(uv.x - x) * uRes.x;
+          float br = step(.35, vn(vec2(uv.y * 9. + seg, fi)));
+          float line = smoothstep(1.4, .2, d) * br;
+          L = mix(L, h1(seg * 3.1) > .4 ? .97 : .08, line * .55);
+        }
+        // dust specks and a rare hair
+        vec2 cell = floor(uv * vec2(46., 26.));
+        float hd = h2(cell + f * 3.77);
+        if (hd > .9975 - .0015 * uStr) {
+          vec2 c = (cell + .5 + (vec2(h2(cell + f), h2(cell - f)) - .5) * .6) / vec2(46., 26.);
+          float r = length((uv - c) * uRes) / (2. + 3. * h2(cell * 1.3 + f));
+          L = mix(L, h2(cell + 7.7) > .5 ? .06 : .95, smoothstep(1., .55, r));
+        }
+        // burned, uneven edges creeping in, then the lens vignette
+        vec2 e = min(uv, 1. - uv); float ed = min(e.x * uRes.x / uRes.y, e.y);
+        float burn = 0.;
+        if (ed < .14) burn = smoothstep(.05 + fbm(uv * vec2(3., 2.4) + f * .004) * .07, 0., ed) * (.35 + .65 * uStr);
+        L *= 1. - burn * .6;
+        vec2 vc = (uv - .5) * vec2(uRes.x / uRes.y, 1.);
+        L *= mix(.62, 1., smoothstep(1.1, .36, length(vc)));
+        L = clamp(L + uFlash, 0., 1.);
+        // silver toned toward sepia; burned edges go brown
+        vec3 col = mix(vec3(L), L * vec3(1.08, .97, .82), uSepia) + vec3(.04, .014, -.01) * burn;
+        o = vec4(col, 1.);
+      }`;
+    function init() {
+      tried = true;
+      try {
+        gl = fc.getContext('webgl2', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+        if (!gl) return;
+        const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+        prog = gl.createProgram();
+        gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+        gl.bindAttribLocation(prog, 0, 'p'); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        for (const k of ['uTex', 'uRes', 'uFrame', 'uStr', 'uSepia', 'uJump', 'uFlash']) U[k] = gl.getUniformLocation(prog, k);
+        ok = true;
+      } catch (err) { ok = false; gl = null; }
+    }
+    return {
+      available() { if (!tried) init(); return ok; },
+      kick(amount) { jump = Math.max(jump, amount); },
+      hide() { fc.classList.remove('on'); },
+      draw(src, w, h, look) {
+        if (!tried) init();
+        if (!ok) { fc.classList.remove('on'); return false; }
+        if (fc.width !== w || fc.height !== h) { fc.width = w; fc.height = h; }
+        fc.classList.add('on');
+        frame++;
+        // the gate jumps one frame on a heavy hit, then settles
+        const j = jump > 0.01 ? (frame % 2 ? jump : -jump * .4) : 0;
+        jump *= 0.55;
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(prog);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        gl.uniform1i(U.uTex, 0); gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uFrame, frame % 100000);
+        gl.uniform1f(U.uStr, look.strength); gl.uniform1f(U.uSepia, look.sepia); gl.uniform1f(U.uJump, j); gl.uniform1f(U.uFlash, look.flash || 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        return true;
+      }
+    };
+  })();
 
   let state = 'TITLE'; // TITLE, PLAYING, RELIC_PICK, MERCHANT, ALTAR, PAUSED, GAMEOVER
   let floor = null;
@@ -2156,7 +2965,7 @@
     { id: 'mend',     kind: 'vial',   trueName: 'Elixir of Mending',  desc: 'Restores +45 Vitality immediately.' },
     { id: 'fury',     kind: 'vial',   trueName: 'Tonic of Fury',      desc: 'Permanently grants +5 Base Damage this run.' },
     { id: 'iron',     kind: 'vial',   trueName: 'Draught of Iron',    desc: 'Grants a Bone Shield & +15 Max Vitality.' },
-    { id: 'blight',   kind: 'vial',   trueName: 'Vial of Blight',     desc: 'Cursed! Deals 16 damage, but fills +60% Ink Charge.' },
+    { id: 'blight',   kind: 'vial',   trueName: 'Vial of Blight',     desc: 'Cursed! Drains 30 Satiety, but fills +60% Ink Charge.' },
     { id: 'identify', kind: 'scroll', trueName: 'Scroll of Identify', desc: 'Safely reveals every unidentified item in your Satchel.' },
     { id: 'blot',     kind: 'scroll', trueName: 'Scroll of Blotting', desc: 'Unleashes an ink storm dealing 55 DMG to all foes in the room.' },
     { id: 'blink',    kind: 'scroll', trueName: 'Scroll of Blink',    desc: 'Teleports you safely to the room center & grants brief invulnerability.' }
@@ -2172,18 +2981,18 @@
 
   const LORE_LINES = {
     FLOOR: [
-      '“The nib remembers every hand that held it.”',
-      '“Ash settles where the iron bell falls silent.”',
-      '“No colour survives beneath the third arch.”',
-      '“What is blotted out still dreams in the margins.”',
-      '“The Archive keeps its dead in neat columns.”'
+      '“The nave smelled like burnt paper and old confessions. Somebody filed me here.”',
+      '“The catacombs don’t echo. The dead down here learned to keep their mouths shut.”',
+      '“No colour survives the ossuary. Neither does an alibi.”',
+      '“Every step up the belltower, the rope creaks my name. Or what’s left of it.”',
+      '“The Archive keeps its dead in neat columns. Somewhere in here is a column with my name scraped off.”'
     ],
     SHRINE: '“An etched seal hums against the dark—bind it to your cloak.”',
     CURSE: '“Offer marrow, receive forbidden ink; or shatter the stone.”',
     MERCHANT: '“The Pale Peddler weighs Soul Ink with hollow scales.”',
     BOSS: '“The guardian turns a heavy page. Your name is written on it.”'
   };
-  const ELITE_AFFIXES = ['VOLATILE', 'TWIN-CAST', 'IRONCLAD'];
+  const ELITE_AFFIXES = ['VOLATILE', 'TWIN-CAST', 'IRONCLAD', 'HASTED', 'SPLITTING'];
 
   const WEAPON_ASPECTS = [
     { id: 'bleed',   name: 'Bleeding Nib',  sym: '🩸', desc: 'Hits inflict stacking Ink Bleed (6 DMG/sec for 3s).' },
@@ -2233,6 +3042,15 @@
   let footprints = [];
   let inkWebs = [];
   let bossBeams = [];
+  let inkRains = [];
+  // Seeded loot stream: same seed + same choices => same relic drafts, shop stock & room rewards
+  let lootRng = Math.random;
+  function lr() { return lootRng(); }
+  let runStats = { dmgDealt: 0, dmgTaken: 0, rooms: 0, bosses: 0, startTime: 0 };
+  let dailyRun = false;
+  let gameOverAt = 0;
+  let runFoughtGuardians = new Set();
+  let forcedSeed = null;
   let boardRipples = [];
   let runParries = 0;
   let codexReturnState = 'TITLE';
@@ -2295,7 +3113,7 @@
   }
 
   function createPlayer() {
-    const wep = WEAPONS[selectedWeapon] || WEAPONS.greatsword;
+    const wep = (weaponUnlocked(selectedWeapon) && WEAPONS[selectedWeapon]) || WEAPONS.greatsword;
     const useMeta = !purePermadeath;
     const maxHp = 100 + (useMeta ? meta.ranks.vit * 15 : 0);
     activeSynergies = [];
@@ -2327,8 +3145,11 @@
       comboReset: 0,
       aimAngle: 0,
       walkPhase: 0,
-      flasks: 1,
-      maxFlasks: 2,
+      flasks: activeKeepsake() === 'locket' ? 2 : 1,
+      maxFlasks: activeKeepsake() === 'locket' ? 3 : 2,
+      lastRites: (!purePermadeath && meta.ranks.rites > 0) ? 1 : 0,
+      redactions: 0,
+      lawOffer: null,
       keys: 1,
       shopDiscount: 0,
       shopBuys: 0,
@@ -2342,8 +3163,16 @@
   function hasRelic(id) {
     return player && player.relics.some(r => r.id === id);
   }
-  function relicCount(id) {
-    return player ? player.relics.filter(r => r.id === id).length : 0;
+  function relicCount(id) { return relicLvl(id); }
+  function relicLvl(id) {
+    if (!player) return 0;
+    const r = player.relics.find(x => x.id === id);
+    return r ? (r.lvl || 1) : 0;
+  }
+  // Level-scaled value: 0 if not held, else base + step per level above I
+  function RL(id, base, step) {
+    const l = relicLvl(id);
+    return l ? base + step * (l - 1) : 0;
   }
 
   function hasSynergy(id) { return activeSynergies.some(s => s.id === id); }
@@ -2355,13 +3184,13 @@
     return { grade: 'D', crit: 0.0, ink: 0.0 };
   }
   function getPlayerCrit() {
-    return 0.08 + (player.weapon ? player.weapon.critBonus : 0) + relicCount('crit') * 0.25 + relicCount('ouro') * 0.15 + (hasSynergy('blood') ? 0.15 : 0) + getFlowRank().crit;
+    return 0.08 + (activeKeepsake() === 'badge' ? 0.1 : 0) + (player.weapon ? player.weapon.critBonus : 0) + RL('crit', 0.25, 0.1) + RL('ouro', 0.15, 0.05) + (hasSynergy('blood') ? 0.15 : 0) + getFlowRank().crit;
   }
   function getPlayerDmg() {
-    let dmg = player.baseDmg + relicCount('reach') * 6 + relicCount('ouro') * 14;
+    let dmg = player.baseDmg + RL('reach', 6, 4) + RL('ouro', 14, 6) + player.relics.length * RL('reliq', 2, 1);
     if (hasRelic('berserk')) {
       const missingRatio = Math.max(0, 1 - player.hp / player.maxHp);
-      dmg *= (1 + missingRatio * 0.65);
+      dmg *= (1 + missingRatio * RL('berserk', 0.65, 0.25));
     }
     return Math.round(dmg);
   }
@@ -2370,8 +3199,11 @@
     SFX.init();
     meta.runs++;
     saveMeta();
-    const rawSeed = (document.getElementById('seed-input').value || '').trim();
-    if (rawSeed) {
+    const rawSeed = dailyRun ? dailySeedString() : (document.getElementById('seed-input').value || '').trim();
+    if (forcedSeed !== null) {
+      runSeed = forcedSeed;
+      forcedSeed = null;
+    } else if (rawSeed) {
       let h = 0;
       for (let i = 0; i < rawSeed.length; i++) h = ((h << 5) - h + rawSeed.charCodeAt(i)) | 0;
       runSeed = Math.abs(h % 9000) + 1000;
@@ -2384,8 +3216,17 @@
     starveTimer = 0;
     runKills = 0;
     runInkEarned = 0;
+    runStats = { dmgDealt: 0, dmgTaken: 0, rooms: 0, bosses: 0, startTime: performance.now() };
+    blotLevel = Math.min(blotLevel, meta.maxBlot || 0);
     initUnidentifiedGear(runSeed);
+    lootRng = mulberry32(runSeed * 131 + 77);
+    redactedLaws = new Set();
+    runFoughtGuardians = new Set();
     player = createPlayer();
+    initCase();
+    updateCaseHUD();
+    if (blot(2)) player.flasks = 0;
+    if (activeKeepsake() === 'matchbook') player.ink += 45;
     const tp = document.getElementById('turn-pill');
     if (tp) { tp.classList.toggle('visible', turnBasedMode); tp.textContent = 'TURN 0'; }
     initDustMotes();
@@ -2393,20 +3234,42 @@
     // Grant starting meta relics if unlocked (disabled in Pure Permadeath)
     const startBoons = purePermadeath ? 0 : meta.ranks.boon;
     for (let i = 0; i < startBoons; i++) {
-      const avail = RELICS.filter(r => !hasRelic(r.id));
-      if (avail.length) grantRelic(avail[Math.floor(Math.random() * avail.length)], true);
+      const rel = drawRelics(1, 'shrine')[0];
+      if (rel) grantRelic(rel, true);
     }
 
+    if (!weaponUnlocked(selectedWeapon)) selectedWeapon = 'greatsword';
+    meta.weapon = selectedWeapon; meta.keepsake = selectedKeepsake;
+    saveMeta();
     enterFloor(1);
     setState('PLAYING');
+    if (!meta.prologueSeen) {
+      meta.prologueSeen = true;
+      saveMeta();
+      showCaseModal('CASE FILE — THE UNWRITTEN NAME', STORY_PROLOGUE.title, `<p>${STORY_PROLOGUE.text}</p>`);
+    }
   }
 
   function enterFloor(floorNum, chosenDecree, bonusGift) {
     floor = generateFloor(floorNum, runSeed);
+    lootRng = mulberry32(runSeed * 977 + floorNum * 7919 + blotLevel * 13);
+    if (hasRelic('lantern') || activeKeepsake() === 'pin') floor.rooms.forEach(r => { r.visited = true; });
+    if (floorNum > 1 && hasRelic('tithebox') && player.ink > 0) {
+      const usury = hasSynergy('usury');
+      const interest = Math.min((usury ? 50 : 0) + RL('tithebox', 40, 20), Math.round(player.ink * (RL('tithebox', 0.2, 0.07) + (usury ? 0.15 : 0))));
+      if (interest > 0) {
+        player.ink += interest; runInkEarned += interest;
+        setTimeout(() => spawnFloatText(player.x, player.y - 30, `TITHE +${interest} INK`, '#ffffff'), 400);
+      }
+    }
     if (floorNum > meta.bestFloor) { meta.bestFloor = floorNum; saveMeta(); }
     activeQuest = null;
     updateQuestHUD();
     activeDecree = chosenDecree !== undefined ? chosenDecree : (floorNum >= 2 ? FLOOR_DECREES[(floorNum + runSeed) % FLOOR_DECREES.length] : null);
+    if (isRedacted('decree')) activeDecree = null;
+    if (isRedacted('ambush')) floor.rooms.forEach(r => { r.waves = null; });
+    if (isRedacted('crowns')) floor.rooms.forEach(r => [...r.enemies, ...(r.waves || [])].forEach(stripAffix));
+    if (isRedacted('flasks') && floorNum > 1) player.flasks = player.maxFlasks;
     if (bonusGift === 'key') player.keys++;
     else if (bonusGift === 'ink') { player.ink += 30; runInkEarned += 30; }
     else if (bonusGift === 'heal') { player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.4)); }
@@ -2446,6 +3309,7 @@
     footprints = [];
     inkWebs = [];
     bossBeams = [];
+    inkRains = [];
     boardRipples = [];
     roomTransitionAlpha = 0.7;
     roomTookDamage = false;
@@ -2470,8 +3334,16 @@
       else { player.x = ROOM_W / 2; player.y = ROOM_H / 2 + 45; }
     }
 
+    // Fair entry: nothing may start on top of the player, and foes take a beat to rise
+    if (!room.cleared) {
+      room.enemies.forEach((e, i) => {
+        if (!e.isBoss && Math.hypot(e.x - player.x, e.y - player.y) < 190) moveToSafeSpot(e, 190);
+        e.dormant = (e.isBoss ? 1.1 : 0.85) + i * 0.04;
+      });
+    }
+
     // Refresh Bone Shield on room entry
-    if (hasRelic('aegis') || meta.ranks.ward > 0) player.shield = 1;
+    if (hasRelic('aegis') || (!purePermadeath && meta.ranks.ward > 0)) player.shield = Math.max(1, Math.min(2, relicLvl('aegis')));
 
     // Lock room if enemies remain
     if (!room.cleared && room.enemies.length > 0) {
@@ -2479,7 +3351,6 @@
       SFX.door();
       // Refill 1 Ashen Flask every 3 cleared combat rooms
       if (room.type === 'COMBAT') {
-        if (!roomTookDamage) advanceQuest('nohit', 1);
         player.roomsSinceFlask++;
         if (player.roomsSinceFlask >= 3 && player.flasks < player.maxFlasks) {
           player.roomsSinceFlask = 0;
@@ -2492,8 +3363,15 @@
         const b = room.enemies.find(e => e.isBoss);
         if (b) {
           SFX.bossRoar();
-          showBanner(b.name, 'FLOOR GUARDIAN');
-          showLore(LORE_LINES.BOSS);
+          showBanner(b.name, floor.floorNum >= FINAL_FLOOR ? 'THE FINAL GUARDIAN' : 'FLOOR GUARDIAN');
+          const gi = Math.min(GUARDIAN_LINES.length - 1, floor.floorNum - 1);
+          const meets = meta.bossMeets[gi] || 0;
+          showLore(GUARDIAN_LINES[gi].intro[Math.min(2, meets)]);
+          meta.bossMeets[gi] = meets + 1;
+          saveMeta();
+          applyCaseToBoss(b, gi);
+          if (caseState && caseState.accused === null && !turnBasedMode) setTimeout(() => { if (state === 'PLAYING' && room === targetRoom) openAccuseModal(gi); }, 650);
+          else if (caseState && caseState.accused === null) openAccuseModal(gi);
         }
       }
     } else if (room.type === 'SHRINE') {
@@ -2505,6 +3383,216 @@
     }
     updateBossBar();
     drawMinimap();
+  }
+
+  // Relocate an entity to a free tile at least minDist from the player
+  function moveToSafeSpot(e, minDist) {
+    for (let t = 0; t < 40; t++) {
+      const x = (2.5 + Math.random() * (ROOM_COLS - 5)) * TILE;
+      const y = (2.5 + Math.random() * (ROOM_ROWS - 5)) * TILE;
+      if (Math.hypot(x - player.x, y - player.y) < minDist) continue;
+      if (collidesPillar(room, x, y, (e.r || 15) + 6)) continue;
+      if (room.spikes.some(sp => Math.hypot(sp.x - x, sp.y - y) < sp.r + 16)) continue;
+      e.x = x; e.y = y;
+      if (turnBasedMode) {
+        e.x = Math.floor(e.x / TILE) * TILE + TILE / 2;
+        e.y = Math.floor(e.y / TILE) * TILE + TILE / 2;
+      }
+      return;
+    }
+  }
+
+  function evidenceCount() { return CASE_PAGES.filter(pg => meta.evidence && meta.evidence[pg.id]).length; }
+  function showCaseModal(kicker, title, html) {
+    document.getElementById('case-kicker').textContent = kicker;
+    document.getElementById('case-title').textContent = title;
+    document.getElementById('case-text').innerHTML = html;
+    setState('CASE');
+  }
+  function readCasePage() {
+    const fl = floor ? floor.floorNum : 1;
+    const page = CASE_PAGES.find(pg => pg.floor === fl && !meta.evidence[pg.id]);
+    SFX.relic();
+    if (!page) {
+      // Already know this Sanctum's story: the page still pays
+      player.ink += 15; runInkEarned += 15;
+      spawnFloatText(player.x, player.y - 26, 'OLD PAGE: +15 INK', '#ffffff');
+      showLore('“Read this one before. Some evidence only tells you what you already know.”');
+      updateHUD();
+      return;
+    }
+    meta.evidence[page.id] = true;
+    runStats.evidence = (runStats.evidence || 0) + 1;
+    saveMeta();
+    const idx = CASE_PAGES.indexOf(page) + 1;
+    showCaseModal(`CASE PAGE ${idx} / ${CASE_PAGES.length} — SANCTUM ${toRoman(fl)}`, page.title.toUpperCase(), `<p>${page.text}</p>`);
+  }
+
+  // ---------------- DEDUCTION ----------------
+  function initCase() {
+    const rng = mulberry32(runSeed * 53 + 11);
+    const culprit = Math.floor(rng() * SUSPECTS.length);
+    const clues = [];
+    for (let i = 0; i < SUSPECTS.length; i++) {
+      if (i === culprit) continue;
+      const v = ALIBI_CLUES[i];
+      clues.push({ clears: i, text: v[Math.floor(rng() * v.length)] });
+    }
+    for (let i = clues.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [clues[i], clues[j]] = [clues[j], clues[i]]; }
+    caseState = { culprit, pending: clues, found: [], accused: null, correct: null, applied: false };
+  }
+  function grantClue(source) {
+    if (!caseState || !caseState.pending.length) return;
+    const c = caseState.pending.shift();
+    caseState.found.push(c);
+    setTimeout(() => {
+      showBanner('NEW CLUE', source.toUpperCase());
+      showLore(`“${c.text}”`);
+    }, 900);
+    updateCaseHUD();
+  }
+  function updateCaseHUD() {
+    const pill = document.getElementById('case-pill');
+    if (!pill) return;
+    if (!caseState) { pill.classList.remove('visible'); return; }
+    pill.classList.add('visible');
+    const status = caseState.accused === null ? 'UNNAMED' : (caseState.correct ? 'CASE CLOSED' : 'FALSE ARREST');
+    pill.textContent = `COURIER: ${status} · CLUES ${caseState.found.length}/${SUSPECTS.length - 1}`;
+  }
+  // Guardian index the player is about to fight (0-based) or has fought
+  function guardianFought(i) { return runFoughtGuardians.has(i); }
+  function openAccuseModal(gi) {
+    const isFinal = gi >= FINAL_FLOOR - 1;
+    document.getElementById('accuse-kicker').textContent = isFinal ? "TONIGHT'S COURIER — LAST CHANCE" : `TONIGHT'S COURIER — BEFORE ${SUSPECTS[gi].name}`;
+    const cl = document.getElementById('clue-list');
+    cl.innerHTML = caseState.found.length
+      ? caseState.found.map((c, i) => `<div>CLUE ${i + 1}: ${c.text}</div>`).join('')
+      : '<div class="muted">No clues yet. Clear the Case Page room and fell guardians to turn some up.</div>';
+    const grid = document.getElementById('suspect-cards');
+    grid.innerHTML = '';
+    SUSPECTS.forEach((sp, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      const timing = guardianFought(i) ? 'Already faced — closes the case only'
+        : i === gi ? 'Before you now — Cornered if right' : 'Still ahead — Cornered if right';
+      card.innerHTML = `
+        <div class="choice-title" style="font-size:12px">${sp.name}</div>
+        <div class="choice-rarity">${timing}</div>
+        <div class="choice-desc"><ul>${SUSPECT_TRAITS[i].map(t => `<li>${t}</li>`).join('')}</ul></div>
+        <div class="choice-cost">ACCUSE</div>`;
+      card.addEventListener('click', () => accuse(i, gi));
+      grid.appendChild(card);
+    });
+    setState('ACCUSE');
+  }
+  function accuse(i, gi) {
+    caseState.accused = i;
+    caseState.correct = i === caseState.culprit;
+    const culpritName = SUSPECTS[caseState.culprit].name;
+    if (caseState.correct) {
+      SFX.relic(); invertFlash = 0.12;
+      player.redactions++;
+      player.ink += 40; runInkEarned += 40;
+      showBanner('CASE CLOSED', guardianFought(i) ? `${culpritName} — TOO LATE TO CORNER, BUT THE RECORD IS STRAIGHT` : `${culpritName} WILL FIGHT CORNERED`);
+      showLore('“Every alibi checked out but one. They always think the ink forgets.” (+1 Redaction, +40 Ink)');
+    } else {
+      SFX.hurt(); shake = 10;
+      player.maxHp = Math.max(40, Math.round(player.maxHp * 0.9));
+      player.hp = Math.min(player.hp, player.maxHp);
+      showBanner('FALSE ARREST', 'THE REAL COURIER GROWS BOLD');
+      showLore('“Wrong collar. Somewhere in the dark, the real one laughed.” (-10% Max VIT)');
+    }
+    updateCaseHUD();
+    updateHUD();
+    setState('PLAYING');
+    // Apply to the guardian in this room right away if it is the culprit
+    const b = room && room.enemies.find(e => e.isBoss && e.hp > 0);
+    if (b && gi === caseState.culprit) applyCaseToBoss(b, gi);
+  }
+  function applyCaseToBoss(b, gi) {
+    if (!caseState || caseState.applied || gi !== caseState.culprit || caseState.accused === null) return;
+    caseState.applied = true;
+    if (caseState.correct) {
+      b.maxHp = Math.round(b.maxHp * 0.7); b.hp = Math.min(b.hp, b.maxHp);
+      b.staggerTimer = 2.6; b.posture = b.maxPosture; b.cornered = true;
+      spawnFloatText(b.x, b.y - 60, 'CORNERED', '#ffffff');
+      setTimeout(() => showLore('“So you worked it out. Fine. Let\'s see if you can prove it.”'), 1600);
+    } else {
+      b.maxHp = Math.round(b.maxHp * 1.3); b.hp = b.maxHp;
+      b.emboldened = true;
+      spawnFloatText(b.x, b.y - 60, 'EMBOLDENED', '#ffffff');
+      setTimeout(() => showLore('“You arrested the wrong one, Inspector. I carried it myself.”'), 1600);
+    }
+    updateBossBar();
+  }
+
+  // ---------------- REDACTION ----------------
+  function availableLaws() {
+    const ids = LAWS.map(l => l.id);
+    for (let n = 1; n <= blotLevel; n++) ids.push('blot' + n);
+    return ids.filter(id => !redactedLaws.has(id));
+  }
+  function openRedactModal() {
+    if (state !== 'PLAYING' || !player) return;
+    if (player.redactions <= 0) { spawnFloatText(player.x, player.y - 24, 'NO REDACTION BARS', '#aaaaaa'); return; }
+    SFX.init();
+    // The offer is fixed once drawn, so reopening can't fish for a better one
+    if (!player.lawOffer || player.lawOffer.some(id => redactedLaws.has(id))) {
+      const pool = availableLaws();
+      player.lawOffer = [];
+      while (player.lawOffer.length < 3 && pool.length) player.lawOffer.push(pool.splice(Math.floor(lr() * pool.length), 1)[0]);
+    }
+    document.getElementById('redact-kicker').textContent = `REDACTION BARS: ${player.redactions}`;
+    const list = document.getElementById('law-offer');
+    list.innerHTML = '';
+    if (!player.lawOffer.length) list.innerHTML = '<div class="law-struck">Every law of the Sanctum is already struck.</div>';
+    player.lawOffer.forEach(id => {
+      const law = lawById(id);
+      const row = document.createElement('div');
+      row.className = 'law-line';
+      row.innerHTML = `${law.parts[0]}<span class="target">${law.parts[1]}</span>${law.parts[2]}<span class="fx">STRIKE IT → “…${law.swap}.” ${law.effect}</span>`;
+      row.addEventListener('click', () => {
+        if (row.classList.contains('striking')) return;
+        row.classList.add('striking');
+        SFX.slash(2);
+        setTimeout(() => { applyRedaction(id); setState('PLAYING'); }, 520);
+      });
+      list.appendChild(row);
+    });
+    renderStruckLaws(document.getElementById('law-struck'));
+    setState('REDACT');
+  }
+  function lawStruckHTML(id) {
+    const law = lawById(id);
+    return `${law.parts[0]}<s>${law.parts[1]}</s> <em>${law.swap}</em>${law.parts[2]}`;
+  }
+  function renderStruckLaws(el) {
+    if (!el) return;
+    el.innerHTML = redactedLaws.size ? '<div>ALREADY STRUCK:</div>' + [...redactedLaws].map(id => `<div class="law-line" style="cursor:default;font-size:12px;padding:6px 10px">${lawStruckHTML(id)}</div>`).join('') : '';
+  }
+  function applyRedaction(id) {
+    redactedLaws.add(id);
+    player.redactions--;
+    player.lawOffer = null;
+    invertFlash = 0.1;
+    SFX.relic();
+    const law = lawById(id);
+    showBanner('THE LAW IS STRUCK', law.effect.toUpperCase());
+    if (id === 'crowns' && floor) {
+      floor.rooms.forEach(r => [...r.enemies, ...(r.waves || [])].forEach(stripAffix));
+    }
+    if (id === 'decree') {
+      activeDecree = null;
+      const dp = document.getElementById('decree-pill'); if (dp) dp.style.display = 'none';
+    }
+    if (id === 'ambush' && floor) floor.rooms.forEach(r => { r.waves = null; });
+    if (id === 'flasks') player.flasks = player.maxFlasks;
+    updateHUD();
+  }
+  function stripAffix(e) {
+    if (!e.affix) return;
+    if (e.affix === 'HASTED') e.speed = Math.round(e.speed / 1.4);
+    e.affix = null;
   }
 
   function unlockFeat(id) {
@@ -2548,6 +3636,22 @@
   }
 
   function grantRelic(relic, silent) {
+    const held = player.relics.find(r => r.id === relic.id);
+    if (held) {
+      // Duplicate: etch the held relic one level deeper
+      if ((held.lvl || 1) >= RELIC_MAX_LVL) return;
+      held.lvl = (held.lvl || 1) + 1;
+      if (relic.id === 'heart') { player.maxHp += 25; player.hp = Math.min(player.maxHp, player.hp + 25); }
+      if (relic.id === 'haste') { player.speed *= 1.08; player.dashMaxCd *= 0.85; }
+      if (relic.id === 'aegis') player.shield = Math.max(player.shield, Math.min(2, held.lvl));
+      if (!silent) {
+        SFX.relic();
+        showBanner(`${relic.name} ${toRoman(held.lvl)}`, (RELIC_UP[relic.id] || 'ETCHED DEEPER').toUpperCase());
+      }
+      updateHUD();
+      return;
+    }
+    relic = Object.assign({}, relic, { lvl: 1 });
     player.relics.push(relic);
     if (relic.id === 'heart') {
       player.maxHp += 35;
@@ -2558,7 +3662,11 @@
       player.dashMaxCd *= 0.7;
     }
     if (relic.id === 'aegis') {
-      player.shield = 1;
+      player.shield = Math.max(player.shield, 1);
+    }
+    if (relic.id === 'lantern' && floor) {
+      floor.rooms.forEach(r => { r.visited = true; });
+      drawMinimap();
     }
     if (relic.id === 'ouro') {
       player.maxHp = Math.max(40, Math.round(player.maxHp * 0.9));
@@ -2588,7 +3696,7 @@
     if (state !== 'PLAYING' || player.atkCd > 0) return;
     SFX.init();
     const wep = player.weapon || WEAPONS.greatsword;
-    const reachMul = wep.reachMul * (1 + relicCount('reach') * 0.32);
+    const reachMul = wep.reachMul * (1 + RL('reach', 0.32, 0.1));
     const isFinisher = player.combo === (wep.comboLen - 1);
     const radius = (isFinisher ? 86 : 70) * reachMul;
     const arc = (isFinisher ? Math.PI * 1.45 : Math.PI * 0.92) * wep.arcMul;
@@ -2609,14 +3717,19 @@
 
     // Split Quill relic: fire ink needle
     if (hasRelic('quill')) {
-      projectiles.push({
-        x: player.x + Math.cos(player.aimAngle) * 18,
-        y: player.y + Math.sin(player.aimAngle) * 18,
-        vx: Math.cos(player.aimAngle) * 520,
-        vy: Math.sin(player.aimAngle) * 520,
-        dmg: Math.round(getPlayerDmg() * 0.55),
-        r: 5, life: 0.9, pierce: 1, hitIds: new Set()
-      });
+      const ql = relicLvl('quill');
+      const offs = ql >= 3 ? [-0.18, 0, 0.18] : [0];
+      for (const o of offs) {
+        const qa = player.aimAngle + o;
+        projectiles.push({
+          x: player.x + Math.cos(qa) * 18,
+          y: player.y + Math.sin(qa) * 18,
+          vx: Math.cos(qa) * 520,
+          vy: Math.sin(qa) * 520,
+          dmg: Math.round(getPlayerDmg() * (ql >= 2 ? 0.8 : 0.55)),
+          r: 5, life: 0.9, pierce: 1, hitIds: new Set()
+        });
+      }
     }
 
     // Echoing Edge weapon aspect: queue delayed Phantom After-Slash
@@ -2643,10 +3756,14 @@
     }
     // Bell of Silence or Censer finisher shockwave
     if (isFinisher && (hasRelic('bell') || wep.id === 'censer')) {
-      shockwaves.push({ x: player.x + Math.cos(player.aimAngle) * 30, y: player.y + Math.sin(player.aimAngle) * 30, r: 10, maxR: 110, life: 0.28, maxLife: 0.28, friendly: true });
+      const bellR = 120 + RL('bell', 0, 20);
+      shockwaves.push({ x: player.x + Math.cos(player.aimAngle) * 30, y: player.y + Math.sin(player.aimAngle) * 30, r: 10, maxR: bellR - 10, life: 0.28, maxLife: 0.28, friendly: true });
+      const glacial = hasSynergy('glacier') && hasRelic('bell');
+      const bellMul = Math.max(0.65, RL('bell', 0.65, 0.25)) * (glacial ? 2 : 1);
       for (const e of room.enemies) {
-        if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 120) {
-          damageEnemy(e, Math.round(getPlayerDmg() * 0.65), Math.atan2(e.y - player.y, e.x - player.x), false);
+        if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < bellR) {
+          damageEnemy(e, Math.round(getPlayerDmg() * bellMul), Math.atan2(e.y - player.y, e.x - player.x), false);
+          if (glacial && e.hp > 0 && !e.isBoss) { e.staggerTimer = Math.max(e.staggerTimer, 1.2); e.chillTimer = 3; }
         }
       }
     }
@@ -2688,9 +3805,40 @@
     const wep = player.weapon || WEAPONS.greatsword;
     const dmg = Math.round(getPlayerDmg() * (hasSynergy('storm') ? 1.8 : 1.45));
 
-    if (wep.id === 'quills') {
+    if (wep.id === 'scythe') {
+      // Reaping Circle: a full sweep that mends you for each soul it touches
+      const R = 175;
+      shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: R, life: 0.32, maxLife: 0.32, friendly: true });
+      slashes.push({ x: player.x, y: player.y, angle: player.aimAngle, radius: R * 0.85, arc: Math.PI * 2, dir: 1, life: 0.22, maxLife: 0.22, isFinisher: true, hitIds: new Set(), visualOnly: true });
+      let healed = 0;
+      for (const e of room.enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < R + e.r) {
+          damageEnemy(e, Math.round(dmg * 1.5), Math.atan2(e.y - player.y, e.x - player.x), true);
+          healed += 3;
+        }
+      }
+      healed = Math.min(15, healed);
+      if (healed) { player.hp = Math.min(player.maxHp, player.hp + healed); spawnFloatText(player.x, player.y - 28, `+${healed} VIT`, '#ffffff'); }
+    } else if (wep.id === 'stiletto') {
+      // Seal of Judgment: an untouchable lunge that pierces everything on the line
+      const L = 250, ax = Math.cos(player.aimAngle), ay = Math.sin(player.aimAngle);
+      const sx = player.x, sy = player.y;
+      const ex = Math.max(TILE + 20, Math.min(ROOM_W - TILE - 20, sx + ax * L));
+      const ey = Math.max(TILE + 20, Math.min(ROOM_H - TILE - 20, sy + ay * L));
+      for (const e of room.enemies) {
+        if (e.hp <= 0) continue;
+        const t = Math.max(0, Math.min(1, ((e.x - sx) * (ex - sx) + (e.y - sy) * (ey - sy)) / (Math.hypot(ex - sx, ey - sy) ** 2 || 1)));
+        const px = sx + (ex - sx) * t, py = sy + (ey - sy) * t;
+        if (Math.hypot(e.x - px, e.y - py) < 40 + e.r) damageEnemy(e, Math.round(dmg * 2.1), player.aimAngle, true, Math.round(dmg * 2));
+      }
+      player.afterimages.push({ x: sx, y: sy, life: 0.3, maxLife: 0.3 });
+      particles.push({ type: 'arc', x1: sx, y1: sy, x2: ex, y2: ey, life: 0.2, maxLife: 0.2 });
+      player.x = ex; player.y = ey;
+      player.invuln = Math.max(player.invuln, 0.45);
+      impactBursts.push({ x: ex, y: ey, r: 60, lines: 12, life: 0.18, maxLife: 0.18 });
+    } else if (wep.id === 'quills') {
       // Ink Tempest: 360-degree razor quill storm
-      const count = 14 + (hasRelic('nova') ? 6 : 0);
+      const count = 14 + RL('nova', 6, 3);
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2;
         projectiles.push({
@@ -2715,7 +3863,7 @@
       SFX.explode();
     } else {
       // Greatsword: Piercing Quill Volley fan
-      const count = 7 + (hasRelic('nova') ? 4 : 0);
+      const count = 7 + RL('nova', 4, 2);
       const spread = Math.PI * 0.7;
       for (let i = 0; i < count; i++) {
         const t = count === 1 ? 0 : (i / (count - 1) - 0.5);
@@ -2754,7 +3902,7 @@
       near.used = true;
       SFX.relic();
       invertFlash = 0.06;
-      const roll = Math.floor(Math.random() * 4);
+      const roll = Math.floor(lr() * 4);
       if (roll === 0) {
         player.flasks = player.maxFlasks;
         player.shield = 1;
@@ -2789,9 +3937,16 @@
       player.ink += 25; runInkEarned += 25;
       SFX.relic();
       updateHUD();
+      near.quality = 'vault';
       openRelicDraft(near);
     } else if (near.type === 'STAIRS') {
       openCrossroadsModal();
+    } else if (near.type === 'EVIDENCE' && !near.used) {
+      near.used = true;
+      readCasePage();
+    } else if (near.type === 'VICTORY' && !near.used) {
+      near.used = true;
+      triggerVictory();
     }
   }
 
@@ -2812,13 +3967,18 @@
   function damageEnemy(e, rawDmg, knockAngle, allowChain, postureDmg) {
     const critChance = getPlayerCrit();
     const isExecute = e.staggerTimer > 0;
-    const isCrit = isExecute || (Math.random() < critChance);
-    const glassMul = (activeDecree && activeDecree.id === 'glass') ? 1.35 : 1.0;
-    let dmg = Math.round(rawDmg * glassMul * (isExecute ? 2.2 : (isCrit ? (1.65 + relicCount('crit') * 0.6) : 1)));
+    const opening = !e.struck;
+    e.struck = true;
+    const sigilHit = opening && hasRelic('sigil');
+    const isCrit = isExecute || (sigilHit && hasSynergy('firstb')) || (Math.random() < critChance);
+    const glassMul = ((activeDecree && activeDecree.id === 'glass') ? 1.35 : 1.0) * (1 + RL('psalter', 0.4, 0.15)) * (sigilHit ? RL('sigil', 2, 0.5) : 1);
+    if (sigilHit) postureDmg = (postureDmg || Math.round(rawDmg * 0.75)) * 2;
+    let dmg = Math.round(rawDmg * glassMul * (isExecute ? 2.2 : (isCrit ? (1.65 + RL('crit', 0.6, 0.2)) : 1)));
     // IRONCLAD elite resists 30% damage while un-staggered
     if (e.affix === 'IRONCLAD' && !isExecute) dmg = Math.max(1, Math.round(dmg * 0.7));
 
     e.hp -= dmg;
+    runStats.dmgDealt += Math.max(0, Math.min(dmg, dmg + e.hp));
     e.hitFlash = 0.12;
     if (hasRelic('frost')) e.chillTimer = 2.6;
     if (player.aspect === 'bleed') {
@@ -2858,7 +4018,7 @@
     e.vy += Math.sin(knockAngle) * kb;
 
     // Ink Charge gain
-    const gain = (e.isBoss ? 7 : 12) * (hasRelic('nova') ? 1.5 : 1);
+    const gain = (e.isBoss ? 7 : 12) * (1 + RL('nova', 0.5, 0.25));
     player.inkCharge = Math.min(100, player.inkCharge + gain);
 
     SFX.hit(isCrit);
@@ -2875,13 +4035,11 @@
 
     // Chain of Lead relic
     if (allowChain && hasRelic('arc')) {
-      let closest = null, bestD = 180;
-      for (const other of room.enemies) {
-        if (other === e || other.hp <= 0) continue;
-        const d = Math.hypot(other.x - e.x, other.y - e.y);
-        if (d < bestD) { bestD = d; closest = other; }
-      }
-      if (closest) {
+      const targets = room.enemies
+        .filter(o => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < 180 + (hasSynergy('storm') ? 60 : 0))
+        .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))
+        .slice(0, relicLvl('arc'));
+      for (const closest of targets) {
         particles.push({ type: 'arc', x1: e.x, y1: e.y, x2: closest.x, y2: closest.y, life: 0.16, maxLife: 0.16 });
         damageEnemy(closest, Math.round(dmg * 0.45), Math.atan2(closest.y - e.y, closest.x - e.x), false);
       }
@@ -2915,14 +4073,40 @@
 
     // VOLATILE elite detonates on death!
     if (e.affix === 'VOLATILE') {
-      shockwaves.push({ x: e.x, y: e.y, r: 10, maxR: 115, life: 0.55, maxLife: 0.55, friendly: false, dmg: 16 });
+      // Telegraphed: a marked circle detonates after a readable delay
+      inkRains.push({ x: e.x, y: e.y, r: 95, warn: 0.8, maxWarn: 0.8, dmg: 16, volatile: true });
       SFX.explode();
+    }
+    // SPLITTING elite tears into two lesser husks
+    if (e.affix === 'SPLITTING') {
+      for (let i = 0; i < 2; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = makeEnemy('thrall', e.x + Math.cos(a) * 24, e.y + Math.sin(a) * 24, Math.max(1, floor.floorNum - 1), false);
+        sp.hp = sp.maxHp = Math.round(sp.maxHp * 0.6); sp.r = 12; sp.ink = 3; sp.dormant = 0.7;
+        const away = Math.atan2(e.y - player.y, e.x - player.x) + (i ? 0.6 : -0.6);
+        sp.x = Math.max(TILE * 1.6, Math.min(ROOM_W - TILE * 1.6, e.x + Math.cos(away) * 46));
+        sp.y = Math.max(TILE * 1.6, Math.min(ROOM_H - TILE * 1.6, e.y + Math.sin(away) * 46));
+        room.enemies.push(sp);
+      }
+      spawnInkBurst(e.x, e.y, 14, '#cccccc');
+    }
+    // A fallen guardian takes its summoned retinue with it
+    if (e.isBoss) {
+      for (const o of room.enemies) {
+        if (o !== e && o.hp > 0 && o.summoned) { o.hp = 0; spawnInkBurst(o.x, o.y, 10, '#888888'); }
+      }
+      runStats.bosses++;
+    }
+    // Gnawing Psalm
+    if (hasRelic('hunger')) {
+      player.food = Math.min(player.maxFood, player.food + RL('hunger', 5, 3));
+      player.hp = Math.min(player.maxHp, player.hp + RL('hunger', 2, 1));
     }
     flowScore = Math.min(100, flowScore + (e.isBoss ? 30 : 9));
     // Drop Soul Ink & occasional Vitality orb
-    const inkMul = (1 + meta.ranks.greed * 0.2 + getFlowRank().ink) * (hasRelic('chalice') ? 1.5 : 1) * (penitentOath ? 1.5 : 1) * ((activeDecree && activeDecree.id === 'tithe') ? 1.45 : 1);
+    const inkMul = (1 + meta.ranks.greed * 0.2 + getFlowRank().ink) * (1 + RL('chalice', 0.5, 0.25)) * (penitentOath ? 1.5 : 1) * ((activeDecree && activeDecree.id === 'tithe') ? 1.45 : 1);
     const totalInk = Math.round(e.ink * inkMul);
-    const orbs = e.isBoss ? 8 : Math.min(4, Math.max(1, Math.round(totalInk / 5)));
+    const orbs = e.summoned ? 0 : (e.isBoss ? 8 : Math.min(4, Math.max(1, Math.round(totalInk / 5))));
     for (let i = 0; i < orbs; i++) {
       const a = Math.random() * Math.PI * 2;
       room.pickups.push({
@@ -2933,31 +4117,38 @@
         val: Math.max(1, Math.round(totalInk / orbs))
       });
     }
-    if (e.isBoss || Math.random() < 0.18) {
+    if (e.isBoss) room.pickups.push({ type: 'RATION', x: e.x - 14, y: e.y + 10, vx: -15, vy: 20, val: 1 });
+    if (e.isBoss || Math.random() < (e.summoned ? 0.25 : 0.18)) {
       room.pickups.push({ type: 'HEAL', x: e.x + 8, y: e.y - 6, vx: 0, vy: -30, val: e.isBoss ? 35 : 15 });
     }
-    if (e.isBoss || (e.isElite && Math.random() < 0.55)) {
+    if (e.isBoss || (e.isElite && lr() < 0.55)) {
       room.pickups.push({ type: 'KEY', x: e.x - 10, y: e.y - 8, vx: -20, vy: -25, val: 1 });
     }
-    if (e.isElite || Math.random() < 0.16) {
-      room.pickups.push({ type: Math.random() < 0.55 ? 'GEAR' : 'RATION', x: e.x + 12, y: e.y + 6, vx: 20, vy: -20, val: 1 });
+    if (e.isElite || (!e.summoned && lr() < 0.16)) {
+      room.pickups.push({ type: lr() < 0.55 ? 'GEAR' : 'RATION', x: e.x + 12, y: e.y + 6, vx: 20, vy: -20, val: 1 });
     }
 
     // Vampiric Nib relic
-    if (hasRelic('vamp') && Math.random() < 0.3) {
-      const healAmt = hasSynergy('blood') ? 12 : 6;
+    if (hasRelic('vamp') && (hasSynergy('glutton') || Math.random() < RL('vamp', 0.3, 0.15))) {
+      const healAmt = (hasSynergy('blood') ? 12 : 6) + RL('vamp', 0, 3);
       player.hp = Math.min(player.maxHp, player.hp + healAmt);
       spawnFloatText(player.x, player.y - 22, `+${healAmt} VIT`, '#ffffff');
     }
     if (hasRelic('ember')) {
-      shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: 82, life: 0.24, maxLife: 0.24, friendly: true });
+      const emR = 88 + RL('ember', 0, 12);
+      shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: emR - 6, life: 0.24, maxLife: 0.24, friendly: true });
       for (const other of room.enemies) {
-        if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) < 88) {
-          damageEnemy(other, 24, Math.atan2(other.y - e.y, other.x - e.x), false);
+        if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) < emR) {
+          damageEnemy(other, RL('ember', 24, 12), Math.atan2(other.y - e.y, other.x - e.x), false);
         }
       }
+      if (hasSynergy('kindle')) player.inkCharge = Math.min(100, player.inkCharge + 10);
     }
     if (e.isBoss) {
+      runFoughtGuardians.add(Math.min(GUARDIAN_LINES.length - 1, floor.floorNum - 1));
+      grantClue('THE GUARDIAN TALKED BEFORE IT FELL');
+      if (floor.floorNum < FINAL_FLOOR) player.redactions++;
+      setTimeout(() => showLore(GUARDIAN_LINES[Math.min(GUARDIAN_LINES.length - 1, floor.floorNum - 1)].fall), 1400);
       invertFlash = 0.14;
       unlockFeat('first_boss');
       if (penitentOath) unlockFeat('oath_clear');
@@ -2965,29 +4156,54 @@
 
     // Check if room is now cleared
     const alive = room.enemies.filter(en => en.hp > 0);
+    if (alive.length === 0 && room.waves && room.waves.length) {
+      // Ambush: the second wave pours in from the shadows
+      const wave = room.waves;
+      room.waves = null;
+      wave.forEach((w, i) => {
+        if (Math.hypot(w.x - player.x, w.y - player.y) < 170) moveToSafeSpot(w, 170);
+        w.dormant = 1.0 + i * 0.08;
+        room.enemies.push(w);
+        spawnInkBurst(w.x, w.y, 12, '#ffffff');
+      });
+      showBanner('AMBUSH', 'A SECOND WAVE EMERGES FROM THE INK');
+      SFX.bossRoar();
+      shake = Math.max(shake, 8);
+      return;
+    }
     if (alive.length === 0) {
       room.cleared = true;
       room.locked = false;
+      runStats.rooms++;
+      if (room.type === 'COMBAT' && !roomTookDamage) advanceQuest('nohit', 1);
+      if (room.hasEvidence) {
+        room.hasEvidence = false;
+        room.interactables.push({ type: 'EVIDENCE', x: ROOM_W / 2 + 84, y: ROOM_H / 2 - 30, r: 20, used: false, label: '[E] READ THE CASE PAGE' });
+        showLore('“Something pinned under a corpse’s boot. Paper. My kind of evidence.”');
+        grantClue('A WITNESS STATEMENT TUCKED IN THE PAGE');
+      }
       SFX.door();
       if (room.type === 'BOSS') {
-        showBanner('GUARDIAN VANQUISHED', 'THE SPIRAL STAIR OPENS');
+        const isFinal = floor.floorNum >= FINAL_FLOOR;
+        showBanner(isFinal ? 'THE ETERNAL SCRIBE FALLS' : 'GUARDIAN VANQUISHED', isFinal ? 'THE GRIMOIRE LIES OPEN' : 'THE SPIRAL STAIR OPENS');
         room.interactables.push({
-          type: 'STAIRS',
+          type: isFinal ? 'VICTORY' : 'STAIRS',
           x: ROOM_W / 2,
           y: ROOM_H / 2 - 42,
           r: 30,
           used: false,
-          label: '[E] DESCEND TO NEXT SANCTUM'
+          label: isFinal ? '[E] CLOSE THE GRIMOIRE (END RUN)' : '[E] DESCEND TO NEXT SANCTUM'
         });
-        room.interactables.push({
+        if (!isFinal) room.interactables.push({
           type: 'CHEST',
+          quality: 'boss',
           x: ROOM_W / 2,
           y: ROOM_H / 2 + 48,
           r: 22,
           used: false,
-          label: '[E] OPEN BOSS RELIQUARY'
+          label: '[E] OPEN GUARDIAN RELIQUARY'
         });
-      } else if (Math.random() < 0.25) {
+      } else if (lr() < 0.25) {
         room.interactables.push({
           type: 'VAULT',
           x: ROOM_W / 2,
@@ -2996,7 +4212,7 @@
           used: false,
           label: '[E] UNLOCK GILDED VAULT (1 KEY)'
         });
-      } else if (Math.random() < 0.42) {
+      } else if (lr() < 0.42 + RL('lantern', 0.25, 0.12)) {
         room.interactables.push({
           type: 'CHEST',
           x: ROOM_W / 2,
@@ -3006,21 +4222,59 @@
           label: '[E] OPEN RELIQUARY CHEST'
         });
       }
+      placeInteractables();
       drawMinimap();
+    }
+  }
+
+  // Nudge reward objects off pillars, spikes and each other (hand-built layouts are dense)
+  function placeInteractables() {
+    for (const it of room.interactables) {
+      if (it.placed) continue;
+      it.placed = true;
+      const ok = (x, y) => !collidesPillar(room, x, y, it.r + 8)
+        && !room.spikes.some(sp => Math.hypot(sp.x - x, sp.y - y) < sp.r + it.r)
+        && !room.interactables.some(o => o !== it && o.placed && Math.hypot(o.x - x, o.y - y) < o.r + it.r + 16);
+      if (ok(it.x, it.y)) continue;
+      let best = null, bestD = Infinity;
+      for (let r = 1; r < ROOM_ROWS - 1; r++) for (let c = 1; c < ROOM_COLS - 1; c++) {
+        const x = c * TILE + TILE / 2, y = r * TILE + TILE / 2;
+        const d = Math.hypot(x - it.x, y - it.y);
+        if (d < bestD && ok(x, y)) { bestD = d; best = { x, y }; }
+      }
+      if (best) { it.x = best.x; it.y = best.y; }
     }
   }
 
   function damagePlayer(amount, causeText) {
     if (player.invuln > 0 || state !== 'PLAYING') return;
+    if (isRedacted('pain') && room && !room.painSpent) {
+      room.painSpent = true;
+      player.invuln = 0.6;
+      spawnFloatText(player.x, player.y - 24, 'STRUCK FROM THE RECORD', '#ffffff');
+      SFX.parry();
+      return;
+    }
     if (player.shield > 0) {
       player.shield--;
       player.invuln = 0.65;
       SFX.hit(true);
       shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: 70, life: 0.25, maxLife: 0.25, friendly: true });
       spawnFloatText(player.x, player.y - 24, 'WARDED', '#ffffff');
+      if (hasSynergy('ossify') || relicLvl('aegis') >= 3) {
+        if (hasSynergy('ossify')) player.hp = Math.min(player.maxHp, player.hp + 15);
+        shockwaves.push({ x: player.x, y: player.y, r: 8, maxR: 130, life: 0.32, maxLife: 0.32, friendly: true });
+        for (const e of room.enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - player.x, e.y - player.y) < 135) damageEnemy(e, Math.round(getPlayerDmg() * 1.2), Math.atan2(e.y - player.y, e.x - player.x), false);
+        }
+        updateHUD();
+      }
       return;
     }
-    const taken = Math.round(amount * ((activeDecree && activeDecree.id === 'glass') ? 1.35 : 1.0));
+    const psalterPenalty = hasRelic('psalter') && !(hasSynergy('martyr') && player.hp < player.maxHp * 0.35);
+    const taken = Math.round(amount * ((activeDecree && activeDecree.id === 'glass') ? 1.35 : 1.0) * (psalterPenalty ? 1.25 : 1.0));
+    FilmFX.kick(Math.min(1, taken / 30));
+    runStats.dmgTaken += taken;
     player.hp = Math.max(0, player.hp - taken);
     roomTookDamage = true;
     player.invuln = 0.72;
@@ -3029,12 +4283,13 @@
     shake = 10;
     SFX.hurt();
     spawnInkBurst(player.x, player.y, 14, '#ffffff');
-    spawnFloatText(player.x, player.y - 22, `-${amount}`, '#ffffff');
+    spawnFloatText(player.x, player.y - 22, `-${taken}`, '#ffffff');
 
     // Crown of Needles relic
     if (hasRelic('thorns')) {
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
+      const tn = RL('thorns', 8, 4);
+      for (let i = 0; i < tn; i++) {
+        const a = (i / tn) * Math.PI * 2;
         projectiles.push({
           x: player.x, y: player.y,
           vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
@@ -3045,12 +4300,38 @@
     }
 
     updateHUD();
+    if (player.hp <= 0 && player.lastRites > 0) {
+      player.lastRites = 0;
+      player.hp = Math.round(player.maxHp * 0.35);
+      player.invuln = 2.0;
+      invertFlash = 0.2;
+      enemyProjectiles = [];
+      shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 200, life: 0.5, maxLife: 0.5, friendly: true });
+      for (const e of room.enemies) if (e.hp > 0 && !e.isBoss && Math.hypot(e.x - player.x, e.y - player.y) < 200) { e.vx += (e.x - player.x) * 4; e.vy += (e.y - player.y) * 4; }
+      SFX.relic();
+      showBanner('LAST RITES', 'NOT TONIGHT. NOT LIKE THIS.');
+      updateHUD();
+      return;
+    }
     if (player.hp <= 0) triggerGameOver(causeText || 'Struck down in the dark.');
   }
 
-  function triggerGameOver(cause) {
-    // Bank collected Soul Ink permanently & log Run Chronicle
-    meta.ink += runInkEarned;
+  function runDuration() {
+    const sec = Math.max(0, Math.round((performance.now() - (runStats.startTime || performance.now())) / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+
+  // Shared run-end bookkeeping: bank ink, chronicle, unlock reveals, recap HTML
+  function endRun(won, cause) {
+    const unlockedBefore = RELICS.filter(r => r.unlock && isRelicUnlocked(r)).map(r => r.id);
+    const blotBonus = 1 + blotLevel * 0.1;
+    const banked = Math.round(runInkEarned * blotBonus * (won ? 1.5 : 1));
+    meta.ink += banked;
+    if (won) {
+      meta.wins = (meta.wins || 0) + 1;
+      meta.bestBlotWin = Math.max(meta.bestBlotWin === undefined ? -1 : meta.bestBlotWin, blotLevel);
+      if (blotLevel >= (meta.maxBlot || 0) && (meta.maxBlot || 0) < BLOT_LEVELS.length) meta.maxBlot = (meta.maxBlot || 0) + 1;
+    }
     if (!meta.history) meta.history = [];
     meta.history.unshift({
       floor: floor ? floor.floorNum : 1,
@@ -3058,17 +4339,92 @@
       kills: runKills,
       relics: player ? player.relics.length : 0,
       seed: runSeed,
-      oath: penitentOath
+      oath: penitentOath,
+      won: !!won,
+      blot: blotLevel,
+      daily: dailyRun,
+      cause: won ? 'Closed the Grimoire' : cause,
+      time: runDuration()
     });
-    meta.history = meta.history.slice(0, 8);
+    meta.history = meta.history.slice(0, 12);
+    const newly = RELICS.filter(r => r.unlock && isRelicUnlocked(r) && !unlockedBefore.includes(r.id));
+    // Ledger: every run, win or lose, pushes progression forward
+    const rankBefore = ledgerRank();
+    const solved = !!(caseState && caseState.correct);
+    if (solved) meta.casesSolved = (meta.casesSolved || 0) + 1;
+    const pagesEarned = runStats.rooms * 2 + (floor.floorNum - 1) * 12 + runStats.bosses * 25 + (runStats.evidence || 0) * 8 + (won ? 100 + blotLevel * 15 : 0) + (solved ? 40 : 0);
+    meta.pages = (meta.pages || 0) + pagesEarned;
+    const rankAfter = ledgerRank();
+    meta.history[0].depth = depthScore(floor.floorNum, runStats.rooms, won);
     saveMeta();
-    document.getElementById('go-cause').textContent = cause;
-    document.getElementById('go-stats').innerHTML = `
-      <div>FLOOR REACHED: <strong>SANCTUM ${toRoman(floor.floorNum)}</strong></div>
-      <div>SOULS REAPED: <strong>${runKills}</strong></div>
-      <div>INK BANKED: <strong>+${runInkEarned}</strong></div>
-      <div>RELICS BOUND: <strong>${player.relics.length}</strong></div>
+    const rankUps = LEDGER_RANKS.slice(rankBefore, rankAfter).map(r => `<div class="recap-unlock">LEDGER RANK ${LEDGER_RANKS.indexOf(r) + 1}: ${r.reward.toUpperCase()}</div>`).join('');
+    const prevBest = Math.max(0, ...meta.history.slice(1).map(h => h.depth || depthScore(h.floor, 0, h.won)));
+    const thisDepth = meta.history[0].depth;
+    const depthNote = meta.history.length > 1
+      ? (thisDepth > prevBest ? '<div class="recap-unlock">NEW PERSONAL BEST DEPTH</div>' : `<div class="muted">Best depth: ${prevBest} · this run: ${thisDepth}</div>`)
+      : '';
+
+    const relicList = player.relics.map(r => `<span class="recap-relic" title="${r.name}: ${r.desc}">${r.sym} ${r.name}${(r.lvl || 1) > 1 ? ' ' + toRoman(r.lvl) : ''}</span>`).join('') || '<em>none</em>';
+    const synList = activeSynergies.map(sy => `★ ${sy.name}`).join(' · ') || 'none';
+    return `
+      <div>FLOOR REACHED: <strong>SANCTUM ${toRoman(floor.floorNum)}${won ? ' — CLEARED' : ''}</strong></div>
+      <div>BLOT LEVEL: <strong>${blotLevel}${dailyRun ? ' · DAILY RITE' : ''}</strong></div>
+      <div>TIME: <strong>${runDuration()}</strong> · ROOMS: <strong>${runStats.rooms}</strong></div>
+      <div>SOULS REAPED: <strong>${runKills}</strong> · GUARDIANS: <strong>${runStats.bosses}</strong></div>
+      <div>DAMAGE DEALT / TAKEN: <strong>${runStats.dmgDealt} / ${runStats.dmgTaken}</strong></div>
+      <div>COURIER: <strong>${caseState ? (caseState.correct ? 'CASE CLOSED — ' : caseState.accused === null ? 'UNSOLVED — it was ' : `FALSE ARREST (${SUSPECTS[caseState.accused].name}) — it was `) + SUSPECTS[caseState.culprit].name : '—'}</strong></div>
+      ${redactedLaws.size ? `<div>LAWS STRUCK: <strong>${redactedLaws.size}</strong></div>` : ''}
+      <div>INK BANKED: <strong>+${banked}</strong>${blotLevel || won ? ` <span class="muted">(×${(blotBonus * (won ? 1.5 : 1)).toFixed(2)})</span>` : ''}</div>
+      <div class="recap-build"><div class="recap-h">${player.weapon.name}${player.temperLvl ? ' +' + player.temperLvl : ''}${player.aspect ? ' · ' + player.aspect.toUpperCase() : ''}</div>${relicList}<div class="recap-syn">${synList}</div></div>
+      ${won && meta.maxBlot <= BLOT_LEVELS.length && blotLevel + 1 === meta.maxBlot ? `<div class="recap-unlock">BLOT ${meta.maxBlot} UNSEALED: ${BLOT_LEVELS[meta.maxBlot - 1].name}</div>` : ''}
+      ${newly.map(r => `<div class="recap-unlock">NEW RELIC UNEARTHED: ${r.sym} ${r.name}</div>`).join('')}
+      <div class="recap-build">
+        <div class="recap-h">LEDGER +${pagesEarned} PAGES · RANK ${rankAfter}</div>
+        ${ledgerBarHTML()}
+        ${depthChartHTML()}
+        ${depthNote}
+      </div>
+      ${rankUps}
     `;
+  }
+
+  // Depth = rooms cleared plus a large bonus per Sanctum reached; wins top the chart
+  function depthScore(fl, rooms, won) { return (fl - 1) * 10 + (rooms || 0) + (won ? 15 : 0); }
+  function ledgerBarHTML() {
+    const r = ledgerRank();
+    const cur = LEDGER_RANKS[r - 1].pages, next = LEDGER_RANKS[r];
+    if (!next) return `<div>Ledger complete — every keepsake and weapon unlocked.</div>`;
+    const pct = Math.round(((meta.pages - cur) / (next.pages - cur)) * 100);
+    return `<div class="ledger-track"><div class="ledger-fill" style="width:${pct}%"></div></div><div>NEXT (${next.pages - meta.pages} pages): <strong>${next.reward}</strong></div>`;
+  }
+  function depthChartHTML() {
+    const hist = (meta.history || []).slice(0, 12).reverse();
+    if (!hist.length) return '';
+    const mx = Math.max(25, ...hist.map(h => h.depth || depthScore(h.floor, 0, h.won)));
+    return `<div class="depth-chart" title="Depth of your last ${hist.length} runs (newest on the right)">${hist.map((h, i) =>
+      `<div class="depth-bar ${h.won ? 'won' : ''} ${i === hist.length - 1 ? 'now' : ''}" style="height:${Math.max(4, Math.round(((h.depth || depthScore(h.floor, 0, h.won)) / mx) * 44))}px"></div>`).join('')}</div>`;
+  }
+
+  function triggerGameOver(cause) {
+    meta.lastOutcome = 'death';
+    document.getElementById('go-cause').innerHTML = `${cause}<br><em>${EPITAPHS[(runKills + runSeed) % EPITAPHS.length]}</em>`;
+    document.getElementById('go-title').textContent = 'BLOTTED OUT';
+    document.getElementById('go-stats').innerHTML = endRun(false, cause);
+    gameOverAt = performance.now();
+    setState('GAMEOVER');
+  }
+
+  function triggerVictory() {
+    SFX.relic();
+    invertFlash = 0.2;
+    document.getElementById('go-title').textContent = 'THE LAST PAGE';
+    meta.lastOutcome = 'win';
+    const ev = evidenceCount();
+    document.getElementById('go-cause').innerHTML = ev >= CASE_PAGES.length
+      ? `The pen was still warm. I wrote one word on the last line of the Archive: <strong>VELL</strong>. The bell rang once — the right way. Down in the ossuary, a ribcage finally stopped wearing a badge. Case closed. For tonight.`
+      : `The Scribe falls and the stacks go quiet. But my coat's still blank. <strong>${ev} / ${CASE_PAGES.length}</strong> case pages — the case isn't closed. It never is, the first time.`;
+    document.getElementById('go-stats').innerHTML = endRun(true);
+    gameOverAt = performance.now();
     setState('GAMEOVER');
   }
 
@@ -3118,7 +4474,7 @@
   // =========================================================================
   function consumeFood(amt) {
     if (!player) return;
-    player.food = Math.max(0, player.food - amt);
+    if (!isRedacted('hunger')) player.food = Math.max(0, player.food - amt * (blot(10) ? 1.5 : 1));
     if (player.food <= 0) {
       damagePlayer(4, 'Perished from starvation in the Sanctum.');
     }
@@ -3290,7 +4646,10 @@
         player.shield = 1; player.maxHp += 15; player.hp += 15;
         spawnFloatText(player.x, player.y - 24, '+SHIELD & +15 VIT', '#ffffff');
       } else if (item.effectId === 'blight') {
-        damagePlayer(16, 'Poisoned by a Vial of Blight.');
+        // Cursed, but never lethal: costs Satiety instead of Vitality (luck must not kill a run)
+        SFX.hurt();
+        player.food = Math.max(0, player.food - 30);
+        spawnFloatText(player.x, player.y - 24, 'BLIGHT: -30 SATIETY', '#aaaaaa');
         player.inkCharge = Math.min(100, player.inkCharge + 60);
       } else if (item.effectId === 'identify') {
         SFX.relic();
@@ -3359,7 +4718,7 @@
 
     // Real-time gradual satiety drain (Turn-Grid drains per turn instead)
     if (!turnBasedMode) {
-      player.food = Math.max(0, player.food - dt * 0.42);
+      if (!isRedacted('hunger')) player.food = Math.max(0, player.food - dt * 0.42 * (blot(10) ? 1.5 : 1));
       if (player.food <= 0) {
         starveTimer += dt;
         if (starveTimer >= 2.5) {
@@ -3458,6 +4817,7 @@
     for (const s of slashes) {
       s.x = player.x; s.y = player.y;
       s.life -= dt;
+      if (s.visualOnly) continue;
       // Hit enemies
       for (const e of room.enemies) {
         if (e.hp <= 0 || s.hitIds.has(e.id)) continue;
@@ -3518,7 +4878,7 @@
         SFX.hit(true);
         for (const e of room.enemies) {
           if (e.hp > 0 && Math.hypot(e.x - d.x, e.y - d.y) < 88 + e.r) {
-            damageEnemy(e, 28, Math.atan2(e.y - d.y, e.x - d.x), false);
+            damageEnemy(e, Math.max(28, RL('decoy', 28, 16)), Math.atan2(e.y - d.y, e.x - d.x), false);
           }
         }
         if (hasSynergy('thorn')) {
@@ -3560,8 +4920,9 @@
     room.enemies = room.enemies.filter(e => e.hp > 0);
 
     // Update enemy projectiles
+    const epMul = (blot(5) ? 1.2 : 1.0) * (isRedacted('bolts') ? 0.75 : 1.0);
     for (const ep of enemyProjectiles) {
-      ep.x += ep.vx * dt; ep.y += ep.vy * dt; ep.life -= dt;
+      ep.x += ep.vx * dt * epMul; ep.y += ep.vy * dt * epMul; ep.life -= dt;
       if (ep.x < TILE || ep.x > ROOM_W - TILE || ep.y < TILE || ep.y > ROOM_H - TILE || collidesPillar(room, ep.x, ep.y, ep.r)) {
         ep.life = 0;
         spawnInkBurst(ep.x, ep.y, 4, '#ffffff');
@@ -3582,8 +4943,9 @@
           advanceQuest('parry', 1);
           runParries++;
           if (runParries >= 3) unlockFeat('parry_3');
-          const refCount = hasRelic('mirror') ? 3 : 1;
-          if (hasRelic('mirror')) player.hp = Math.min(player.maxHp, player.hp + 8);
+          if (hasSynergy('thief')) { player.dashCd = 0; player.invuln = Math.max(player.invuln, 1.0); }
+          const refCount = hasRelic('mirror') ? RL('mirror', 3, 2) : 1;
+          if (hasRelic('mirror')) player.hp = Math.min(player.maxHp, player.hp + RL('mirror', 8, 4));
           const baseAng = Math.atan2(-ep.vy, -ep.vx);
           for (let k = 0; k < refCount; k++) {
             const a = baseAng + (k - (refCount - 1) / 2) * 0.22;
@@ -3621,7 +4983,7 @@
           runInkEarned += pk.val;
           spawnFloatText(pk.x, pk.y - 10, `+${pk.val} INK`, '#d8d8d8');
         } else if (pk.type === 'HEAL') {
-          const healed = Math.min(player.maxHp - player.hp, pk.val);
+          const healed = Math.min(player.maxHp - player.hp, blot(7) ? Math.ceil(pk.val / 2) : pk.val);
           player.hp += healed;
           spawnFloatText(pk.x, pk.y - 10, `+${healed || pk.val} VIT`, '#ffffff');
         } else if (pk.type === 'RATION') {
@@ -3654,7 +5016,7 @@
       const cycle = (time + sp.phase) % 3.2;
       const active = cycle > 2.25;
       if (active) {
-        if (player.dashTime <= 0 && Math.hypot(player.x - sp.x, player.y - sp.y) < sp.r + player.r - 4) {
+        if (player.dashTime <= 0 && !isRedacted('spikes') && Math.hypot(player.x - sp.x, player.y - sp.y) < sp.r + player.r - 4) {
           damagePlayer(10, 'Impaled on iron floor spikes.');
         }
         for (const e of room.enemies) {
@@ -3688,6 +5050,21 @@
       }
     }
     shockwaves = shockwaves.filter(s => s.life > 0);
+
+    // Falling ink (guardian 'rain' pattern): warn circle shrinks, then impacts
+    for (const rn of inkRains) {
+      rn.warn -= dt;
+      if (rn.warn <= 0 && !rn.done) {
+        rn.done = true;
+        spawnInkBurst(rn.x, rn.y, 10, '#ffffff');
+        impactBursts.push({ x: rn.x, y: rn.y, r: rn.r + 10, lines: 10, life: 0.16, maxLife: 0.16 });
+        shake = Math.max(shake, 4);
+        if (player.dashTime <= 0 && Math.hypot(player.x - rn.x, player.y - rn.y) < rn.r + player.r * 0.5) {
+          damagePlayer(rn.dmg, rn.volatile ? 'Caught in a volatile death-blast.' : 'Drowned beneath falling ink.');
+        }
+      }
+    }
+    inkRains = inkRains.filter(rn => !rn.done);
 
     for (const ft of floatTexts) { ft.life -= dt; ft.y -= 28 * dt; }
     floatTexts = floatTexts.filter(f => f.life > 0);
@@ -3723,6 +5100,7 @@
 
   function updateEnemy(e, dt) {
     e.hitFlash = Math.max(0, e.hitFlash - dt);
+    if (e.dormant > 0) { e.dormant -= dt; e.telegraph = 0; return; }
     if (e.bleedTimer > 0 && e.bleedStacks > 0) {
       e.bleedTimer -= dt;
       e.bleedTick = (e.bleedTick || 0) + dt;
@@ -3745,7 +5123,7 @@
     }
     e.chillTimer = Math.max(0, e.chillTimer - dt);
     e.phase += dt * 4.5;
-    const speedMul = e.chillTimer > 0 ? 0.65 : 1.0;
+    const speedMul = e.chillTimer > 0 ? 1 - Math.max(0.35, RL('frost', 0.35, 0.1)) : 1.0;
 
     const dx = player.x - e.x, dy = player.y - e.y;
     const dist = Math.hypot(dx, dy) || 1;
@@ -3831,9 +5209,7 @@
         }
         // Blink to a new spot
         spawnInkBurst(e.x, e.y, 8, '#cccccc');
-        const nx = TILE * 2.5 + Math.random() * (ROOM_W - TILE * 5);
-        const ny = TILE * 2.5 + Math.random() * (ROOM_H - TILE * 5);
-        if (!collidesPillar(room, nx, ny, 24)) { e.x = nx; e.y = ny; }
+        moveToSafeSpot(e, 140);
       }
     }
 
@@ -3851,62 +5227,147 @@
   }
 
   function updateBoss(b, dt, dist, ang, speedMul) {
-    const enraged = b.hp < b.maxHp * 0.5;
-    if (enraged && !b.phase2Triggered) {
+    const kit = b.kit || BOSS_KITS[0];
+    const nPhases = kit.phases.length;
+    // Phase thresholds: 2-phase guardians break at 50%; the 3-phase final guardian at 66% and 33%
+    const hpRatio = b.hp / b.maxHp;
+    let wantPhase = nPhases === 3 ? (hpRatio < 0.33 ? 2 : hpRatio < 0.66 ? 1 : 0) : (hpRatio < 0.5 ? 1 : 0);
+    if (isRedacted('phases')) wantPhase = Math.min(wantPhase, nPhases - 2);
+    if (wantPhase > b.bossPhase) {
+      b.bossPhase = wantPhase;
       b.phase2Triggered = true;
+      b.patternIdx = 0;
+      b.spiralTime = 0;
       invertFlash = 0.12;
       shake = 14;
       SFX.bossRoar();
-      showBanner('PHASE II: UNBOUND', `${b.name} SHATTERS ITS SEAL`);
+      const label = b.bossPhase === 2 ? 'PHASE III: THE LAST PAGE' : 'PHASE II: UNBOUND';
+      FilmFX.kick(1);
+      showBanner(label, `${b.name} SHATTERS ITS SEAL`);
       shockwaves.push({ x: b.x, y: b.y, r: 14, maxR: 260, life: 0.75, maxLife: 0.75, friendly: false, dmg: b.dmg });
+      enemyProjectiles = enemyProjectiles.filter(p => Math.hypot(p.x - player.x, p.y - player.y) > 90); // brief mercy window
     }
+    const enraged = b.bossPhase > 0;
+    const pace = 1 + b.bossPhase * 0.12 + (b.emboldened ? 0.18 : 0);
+
     if (b.dashTime > 0) {
       b.dashTime -= dt;
       b.x += Math.cos(b.teleAngle) * (enraged ? 460 : 380) * speedMul * dt;
       b.y += Math.sin(b.teleAngle) * (enraged ? 460 : 380) * speedMul * dt;
       return;
     }
+    // Spiral hymn: the guardian roots itself and sprays rotating arms of ink
+    if (b.spiralTime > 0) {
+      b.spiralTime -= dt;
+      b.spiralEmit = (b.spiralEmit || 0) - dt;
+      if (b.spiralEmit <= 0) {
+        b.spiralEmit = enraged ? 0.085 : 0.1;
+        const arms = 2 + b.bossPhase;
+        b.spiralAngle += 0.23;
+        for (let k = 0; k < arms; k++) {
+          const a = b.spiralAngle + (k / arms) * Math.PI * 2;
+          enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190, r: 5.5, dmg: Math.round(b.dmg * 0.8), life: 3.2 });
+        }
+      }
+      return;
+    }
 
+    const list = kit.phases[Math.min(nPhases - 1, b.bossPhase)];
+    const next = list[b.patternIdx % list.length];
     b.stateTimer -= dt;
     if (b.stateTimer > 0.65) {
       b.telegraph = 0;
-      b.x += Math.cos(ang) * b.speed * speedMul * dt;
-      b.y += Math.sin(ang) * b.speed * speedMul * dt;
+      b.teleLine = false;
+      // Keep a respectful distance during ranged-heavy patterns; close in otherwise
+      const approach = (next === 'spiral' || next === 'ring' || next === 'rain') && dist < 170 ? -0.6 : 1;
+      b.x += Math.cos(ang) * b.speed * speedMul * approach * dt;
+      b.y += Math.sin(ang) * b.speed * speedMul * approach * dt;
     } else if (b.stateTimer > 0) {
       b.telegraph = 1;
-      if (b.patternIdx === 1) b.teleAngle = ang;
+      b.teleLine = next === 'dash';
+      if (next === 'dash') b.teleAngle = ang;
     } else {
       b.telegraph = 0;
-      const p = b.patternIdx % (enraged ? 4 : 3);
+      b.teleLine = false;
       b.patternIdx++;
-      if (p === 0) {
-        // Radial Ink Ring
-        const count = enraged ? 16 : 12;
-        const offset = time * 0.5;
-        for (let i = 0; i < count; i++) {
-          const a = offset + (i / count) * Math.PI * 2;
-          enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, r: 6.5, dmg: b.dmg, life: 3.2 });
-        }
-        SFX.art();
-      } else if (p === 1) {
-        // High-speed Boss Cleave Dash
-        b.dashTime = 0.36;
-        SFX.bossRoar();
-      } else if (p === 2) {
-        // Expanding Cathedral Bell Shockwave + Aimed Burst
-        shockwaves.push({ x: b.x, y: b.y, r: 16, maxR: 220, life: 0.9, maxLife: 0.9, friendly: false, dmg: b.dmg });
-        for (let k = -2; k <= 2; k++) {
-          const a = ang + k * 0.22;
-          enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 6, dmg: b.dmg, life: 2.5 });
-        }
-        shake = Math.max(shake, 8);
-        SFX.door();
-      } else {
-        bossBeams.push({ x: b.x, y: b.y, angle: ang, warn: 0.55, fire: 0.35, dmg: b.dmg + 4, hit: false });
-        bossBeams.push({ x: b.x, y: b.y, angle: ang + Math.PI / 2, warn: 0.55, fire: 0.35, dmg: b.dmg + 4, hit: false });
-        SFX.art();
+      bossPattern(b, next, ang, enraged);
+      b.stateTimer = (enraged ? 1.55 : 2.15) / pace + (next === 'spiral' ? b.spiralTime : 0);
+    }
+  }
+
+  function bossPattern(b, p, ang, enraged) {
+    if (p === 'ring') {
+      const count = enraged ? 16 : 12;
+      const offset = time * 0.5;
+      for (let i = 0; i < count; i++) {
+        const a = offset + (i / count) * Math.PI * 2;
+        enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, r: 6.5, dmg: b.dmg, life: 3.2 });
       }
-      b.stateTimer = enraged ? 1.55 : 2.15;
+      SFX.art();
+    } else if (p === 'dash') {
+      b.dashTime = 0.36;
+      SFX.bossRoar();
+    } else if (p === 'bell') {
+      shockwaves.push({ x: b.x, y: b.y, r: 16, maxR: 220, life: 0.9, maxLife: 0.9, friendly: false, dmg: b.dmg });
+      const spread = enraged ? 3 : 2;
+      for (let k = -spread; k <= spread; k++) {
+        const a = ang + k * 0.22;
+        enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, r: 6, dmg: b.dmg, life: 2.5 });
+      }
+      shake = Math.max(shake, 8);
+      SFX.door();
+    } else if (p === 'beams') {
+      const off = enraged ? Math.PI / 4 : 0;
+      bossBeams.push({ x: b.x, y: b.y, angle: ang + off, warn: 0.6, fire: 0.35, dmg: b.dmg + 4, hit: false });
+      bossBeams.push({ x: b.x, y: b.y, angle: ang + off + Math.PI / 2, warn: 0.6, fire: 0.35, dmg: b.dmg + 4, hit: false });
+      SFX.art();
+    } else if (p === 'spiral') {
+      b.spiralTime = enraged ? 2.0 : 1.5;
+      b.spiralAngle = ang;
+      SFX.art();
+    } else if (p === 'rain') {
+      // Ink falls from the vaults: one marker on the player, the rest scattered nearby
+      const n = 4 + b.bossPhase * 2;
+      for (let i = 0; i < n; i++) {
+        const tx = i === 0 ? player.x : player.x + (Math.random() - 0.5) * 340;
+        const ty = i === 0 ? player.y : player.y + (Math.random() - 0.5) * 240;
+        inkRains.push({
+          x: Math.max(TILE * 1.5, Math.min(ROOM_W - TILE * 1.5, tx)),
+          y: Math.max(TILE * 1.5, Math.min(ROOM_H - TILE * 1.5, ty)),
+          r: 44, warn: 0.95 + i * 0.07, maxWarn: 0.95 + i * 0.07, dmg: b.dmg
+        });
+      }
+      SFX.urnBreak();
+    } else if (p === 'summon') {
+      const living = room.enemies.filter(e => !e.isBoss && e.hp > 0).length;
+      if (living < 4) {
+        const kinds = b.bossPhase >= 1 ? ['hound', 'thrall'] : ['thrall', 'thrall'];
+        kinds.forEach((k, i) => {
+          const a = ang + Math.PI + (i ? 0.9 : -0.9);
+          const sx = Math.max(TILE * 2, Math.min(ROOM_W - TILE * 2, b.x + Math.cos(a) * 70));
+          const sy = Math.max(TILE * 2, Math.min(ROOM_H - TILE * 2, b.y + Math.sin(a) * 70));
+          const add = makeEnemy(k, sx, sy, Math.max(1, floor.floorNum - 1), false);
+          add.ink = 0; add.summoned = true; add.dormant = 0.6;
+          if (Math.hypot(add.x - player.x, add.y - player.y) < 90) moveToSafeSpot(add, 120);
+          room.enemies.push(add);
+          spawnInkBurst(sx, sy, 10, '#ffffff');
+        });
+        SFX.bossRoar();
+      } else {
+        bossPattern(b, 'ring', ang, enraged);
+      }
+    } else if (p === 'blink') {
+      spawnInkBurst(b.x, b.y, 16, '#cccccc');
+      const a = Math.random() * Math.PI * 2;
+      b.x = Math.max(TILE * 2.5, Math.min(ROOM_W - TILE * 2.5, player.x + Math.cos(a) * 170));
+      b.y = Math.max(TILE * 2.5, Math.min(ROOM_H - TILE * 2.5, player.y + Math.sin(a) * 170));
+      spawnInkBurst(b.x, b.y, 16, '#ffffff');
+      const count = 10;
+      for (let i = 0; i < count; i++) {
+        const ra = (i / count) * Math.PI * 2;
+        enemyProjectiles.push({ x: b.x, y: b.y, vx: Math.cos(ra) * 170, vy: Math.sin(ra) * 170, r: 6, dmg: b.dmg, life: 3 });
+      }
+      SFX.parry();
     }
   }
 
@@ -3998,6 +5459,7 @@
     drawPlayer();
     drawSmitePillars();
     drawBossBeams();
+    drawInkRains();
     drawSlashes();
     drawProjectiles();
     drawShockwaves();
@@ -4561,6 +6023,30 @@
     }
   }
 
+  function drawInkRains() {
+    for (const rn of inkRains) {
+      const prog = 1 - Math.max(0, rn.warn) / rn.maxWarn;
+      ctx.save();
+      ctx.translate(rn.x, rn.y);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(0, 0, rn.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = `rgba(255,255,255,${0.08 + prog * 0.22})`;
+      ctx.beginPath(); ctx.arc(0, 0, rn.r * prog, 0, Math.PI * 2); ctx.fill();
+      // Falling droplet (or a ticking fuse for volatile blasts)
+      ctx.fillStyle = '#ffffff';
+      if (rn.volatile) {
+        ctx.font = 'bold 11px "Courier New", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('VOLATILE', 0, 4);
+      } else {
+        ctx.beginPath(); ctx.ellipse(0, -(1 - prog) * 220, 4, 9, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function drawFloorRunes() {
     for (const rn of room.runes) {
       const dist = Math.hypot(player.x - rn.x, player.y - rn.y);
@@ -4954,7 +6440,17 @@
           ctx.fillStyle = '#050505';
           ctx.beginPath(); ctx.arc(0, -10 + bob * 0.4, 2.5, 0, Math.PI * 2); ctx.fill();
         }
-      } else if (it.type === 'STAIRS') {
+      } else if (it.type === 'EVIDENCE') {
+        // A pinned case page with a bloody thumbprint
+        ctx.rotate(Math.sin(time * 2) * 0.06);
+        ctx.fillStyle = '#e8e8e8'; ctx.strokeStyle = '#050505'; ctx.lineWidth = 1.5;
+        ctx.fillRect(-11, -14, 22, 28); ctx.strokeRect(-11, -14, 22, 28);
+        ctx.strokeStyle = '#555555'; ctx.lineWidth = 1;
+        for (let ln = -8; ln <= 8; ln += 4) { ctx.beginPath(); ctx.moveTo(-7, ln); ctx.lineTo(7, ln); ctx.stroke(); }
+        ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.arc(4, 8, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 + Math.sin(time * 4) * 0.3) + ')'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.stroke();
+      } else if (it.type === 'STAIRS' || it.type === 'VICTORY') {
         // Descending spiral stone staircase
         ctx.fillStyle = '#040404';
         ctx.strokeStyle = '#ffffff';
@@ -5146,13 +6642,21 @@
       const bob = Math.sin(e.phase) * 2.5;
       ctx.save();
       ctx.translate(e.x, e.y);
+      if (e.dormant > 0) {
+        // Rising from the ink: faded body over a spreading pool
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.beginPath(); ctx.ellipse(0, e.r * 0.6, e.r * 1.4, e.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(0, 0, e.r + 8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = Math.max(0.25, 1 - Math.min(1, e.dormant));
+      }
 
       // Telegraph indicator (stark white dashed line or ring)
       if (e.telegraph > 0) {
         ctx.strokeStyle = 'rgba(255,255,255,0.85)';
         ctx.lineWidth = 1.6;
         ctx.setLineDash([5, 4]);
-        if (e.kind === 'hound' || (e.isBoss && e.patternIdx % 3 === 1)) {
+        if (e.kind === 'hound' || (e.isBoss && e.teleLine)) {
           ctx.beginPath();
           ctx.moveTo(0, 0);
           ctx.lineTo(Math.cos(e.teleAngle) * 180, Math.sin(e.teleAngle) * 180);
@@ -5557,6 +7061,7 @@
   }
 
   function drawPostOverlay() {
+    if (visualMode === FILM_MODE && FilmFX.available()) return;   // the film print pass does grain, vignette & frame
     // Woodcut / 1-Bit Bayer dither overlay
     if (visualMode === 3 && Atlas.bayer) {
       ctx.fillStyle = ctx.createPattern(Atlas.bayer, 'repeat');
@@ -5640,7 +7145,7 @@
         mctx.fillText(ch, rx + 6, ry + 6.5);
       }
     }
-    document.getElementById('floor-badge').textContent = `SANCTUM ${toRoman(floor.floorNum)} — #${runSeed}`;
+    document.getElementById('floor-badge').textContent = `SANCTUM ${toRoman(floor.floorNum)}/${toRoman(FINAL_FLOOR)} — #${runSeed}${blotLevel ? ' · B' + blotLevel : ''}`;
   }
 
   function updateHUD() {
@@ -5654,6 +7159,14 @@
     document.getElementById('dmg-val').textContent = getPlayerDmg();
     const kv = document.getElementById('keys-val'); if (kv) kv.textContent = player.keys;
     const bv = document.getElementById('bag-val'); if (bv) bv.textContent = player.bag ? player.bag.length : 0;
+    const rv = document.getElementById('redact-val'); if (rv) rv.textContent = player.redactions || 0;
+    const rbtn = document.getElementById('btn-redact'); if (rbtn) rbtn.disabled = !(player.redactions > 0);
+    const hl = document.getElementById('hud-laws');
+    if (hl) {
+      const laws = [...redactedLaws];
+      hl.innerHTML = laws.slice(-4).map(id => `<div class="hud-law">${lawStruckHTML(id)}</div>`).join('')
+        + (laws.length > 4 ? `<div class="hud-law">+${laws.length - 4} more struck (pause to read)</div>` : '');
+    }
     const ff = document.getElementById('food-fill');
     const fval = document.getElementById('food-val');
     if (ff && fval) {
@@ -5678,7 +7191,8 @@
       const pip = document.createElement('div');
       pip.className = 'relic-pip';
       pip.textContent = r.sym;
-      pip.setAttribute('data-tip', `${r.name}: ${r.desc}`);
+      if ((r.lvl || 1) > 1) { const sup = document.createElement('sup'); sup.className = 'relic-lvl'; sup.textContent = toRoman(r.lvl); pip.appendChild(sup); }
+      pip.setAttribute('data-tip', `${r.name}${(r.lvl || 1) > 1 ? ' ' + toRoman(r.lvl) : ''}: ${r.desc}${(r.lvl || 1) > 1 ? ' [' + (RELIC_UP[r.id] || '') + ']' : ''}`);
       relicBar.appendChild(pip);
     }
   }
@@ -5701,6 +7215,10 @@
     document.getElementById('meta-kills-display').textContent = meta.totalKills;
     const mq = document.getElementById('meta-quests-display');
     if (mq) mq.textContent = meta.questsDone || 0;
+    const mw = document.getElementById('meta-wins-display');
+    if (mw) mw.textContent = meta.wins || 0;
+    refreshBlotUI();
+    refreshLoadoutUI();
   }
 
   // =========================================================================
@@ -5718,6 +7236,9 @@
     document.getElementById('quest-modal').classList.toggle('visible', next === 'QUEST');
     document.getElementById('crossroads-modal').classList.toggle('visible', next === 'CROSSROADS');
     document.getElementById('bag-modal').classList.toggle('visible', next === 'BAG');
+    document.getElementById('case-modal').classList.toggle('visible', next === 'CASE');
+    document.getElementById('accuse-modal').classList.toggle('visible', next === 'ACCUSE');
+    document.getElementById('redact-modal').classList.toggle('visible', next === 'REDACT');
     if (next === 'PAUSED' && player) {
       const ps = document.getElementById('pause-stats');
       if (ps) {
@@ -5729,6 +7250,10 @@
           <div>CRIT: <strong>${Math.round(getPlayerCrit() * 100)}%</strong></div>
           <div>SPEED: <strong>${Math.round(player.speed)}</strong></div>
           <div>SYNERGIES: <strong>${activeSynergies.length}</strong></div>
+          <div>BLOT: <strong>${blotLevel}</strong> · SEED: <strong>#${runSeed}${dailyRun ? ' (DAILY)' : ''}</strong></div>
+          <div>GUARDIANS SLAIN: <strong>${runStats.bosses} / ${FINAL_FLOOR}</strong></div>
+          <div>COURIER: <strong>${caseState ? (caseState.accused === null ? 'UNNAMED' : caseState.correct ? 'CASE CLOSED' : 'FALSE ARREST') : '—'}</strong> · CLUES <strong>${caseState ? caseState.found.length : 0}/4</strong></div>
+          ${[...redactedLaws].map(id => `<div class="hud-law">${lawStruckHTML(id)}</div>`).join('')}
         `;
       }
     }
@@ -5736,6 +7261,56 @@
     document.getElementById('pause-modal').classList.toggle('visible', next === 'PAUSED');
     document.getElementById('gameover-modal').classList.toggle('visible', next === 'GAMEOVER');
     if (next === 'TITLE') refreshTitleStats();
+  }
+
+  // Weighted relic draw. Quality shifts odds toward higher tiers; already-held relics are excluded
+  function drawRelics(n, quality, exclude) {
+    const tierW = quality === 'boss'  ? { 1: 0.4, 2: 3, 3: 2.2 }
+                : quality === 'vault' ? { 1: 1, 2: 2.4, 3: 0.9 }
+                :                       { 1: 3, 2: 2, 3: 0.45 };
+    // Held relics below max level stay in the pool as upgrades
+    const pool = RELICS.filter(r => isRelicUnlocked(r) && relicLvl(r.id) < RELIC_MAX_LVL && !(exclude || []).includes(r.id));
+    const picks = [];
+    while (picks.length < n && pool.length) {
+      // Relics that would complete or advance a synergy are gently favoured; upgrades slightly less common than new relics
+      const weights = pool.map(r => tierW[relicTier(r)] * (synergyHint(r) ? 1.6 : 1) * (hasRelic(r.id) ? 0.8 : 1));
+      let roll = lr() * weights.reduce((a, b) => a + b, 0);
+      let idx = 0;
+      while (idx < pool.length - 1 && (roll -= weights[idx]) > 0) idx++;
+      picks.push(pool.splice(idx, 1)[0]);
+    }
+    return picks;
+  }
+
+  // Tells the player what a relic would do for their *current* build
+  function synergyHint(rel) {
+    if (!player) return null;
+    for (const syn of SYNERGIES) {
+      if (hasSynergy(syn.id) || !syn.reqs.includes(rel.id)) continue;
+      const missing = syn.reqs.filter(req => req !== rel.id && !hasRelic(req));
+      if (missing.length === 0) return { complete: true, syn };
+    }
+    for (const syn of SYNERGIES) {
+      if (hasSynergy(syn.id) || !syn.reqs.includes(rel.id)) continue;
+      const other = syn.reqs.find(req => req !== rel.id);
+      const o = RELICS.find(r => r.id === other);
+      if (o && isRelicUnlocked(o)) return { complete: false, syn, other: o };
+    }
+    return null;
+  }
+  // Card text for a relic: new relic, or upgrade of a held one
+  function relicCardInfo(rel) {
+    const lv = relicLvl(rel.id);
+    if (!lv) return { title: rel.name, tag: `${rel.rarity} · ${['', 'COMMON', 'RARE', 'LEGENDARY'][relicTier(rel)]}`, desc: rel.desc };
+    return { title: `${rel.name} ${toRoman(lv + 1)}`, tag: `UPGRADE · ${toRoman(lv)} → ${toRoman(lv + 1)}`, desc: RELIC_UP[rel.id] || rel.desc, upgrade: true };
+  }
+  function hintHTML(rel) {
+    if (hasRelic(rel.id)) return '';
+    const h = synergyHint(rel);
+    if (!h) return '';
+    return h.complete
+      ? `<div class="choice-hint complete">★ COMPLETES ${h.syn.name}<br><span>${h.syn.desc}</span></div>`
+      : `<div class="choice-hint">◇ ${h.syn.name} with ${h.other.name}</div>`;
   }
 
   function openRelicDraft(sourceInteractable, isReroll) {
@@ -5746,24 +7321,33 @@
       rrBtn.disabled = rerolledThisShrine || player.ink < 15;
       rrBtn.textContent = rerolledThisShrine ? 'RE-ETCHED' : 'RE-ETCH RELICS (15 INK)';
     }
-    const pool = RELICS.filter(r => !hasRelic(r.id));
-    const picks = [];
-    const copy = pool.length >= 3 ? [...pool] : [...RELICS];
-    for (let i = 0; i < 3 && copy.length > 0; i++) {
-      const idx = Math.floor(Math.random() * copy.length);
-      picks.push(copy.splice(idx, 1)[0]);
+    const quality = (sourceInteractable && sourceInteractable.quality) || 'shrine';
+    let dieBonus = 0;
+    if (!isReroll && activeKeepsake() === 'die' && floor && !floor.dieUsed) { floor.dieUsed = true; dieBonus = 1; }
+    if (isReroll && sourceInteractable && sourceInteractable.dieBonus) dieBonus = 1;
+    if (sourceInteractable) sourceInteractable.dieBonus = dieBonus;
+    const n = Math.max(1, 3 - (blot(9) ? 1 : 0) + (hasSynergy('archive') ? 1 : 0) + (quality === 'boss' ? 1 : 0) + dieBonus + (isRedacted('shrine') ? 1 : 0));
+    if (!isReroll || !sourceInteractable || !sourceInteractable.offer) {
+      if (sourceInteractable) sourceInteractable.offer = drawRelics(n, quality);
+    } else {
+      sourceInteractable.offer = drawRelics(n, quality, sourceInteractable.offer.map(r => r.id));
     }
+    const picks = sourceInteractable ? sourceInteractable.offer : drawRelics(n, quality);
+    const titleEl = document.getElementById('relic-modal-title');
+    if (titleEl) titleEl.textContent = quality === 'boss' ? "GUARDIAN'S RELIQUARY" : quality === 'vault' ? 'GILDED VAULT' : 'SHRINE OF ETCHED RELICS';
     const grid = document.getElementById('relic-cards');
     grid.innerHTML = '';
     picks.forEach(rel => {
       const card = document.createElement('div');
-      card.className = 'choice-card';
+      const info = relicCardInfo(rel);
+      card.className = 'choice-card tier-' + relicTier(rel) + (info.upgrade ? ' upgrade' : '');
       card.innerHTML = `
         <div class="choice-icon"><span style="font-size:24px;color:#fff">${rel.sym}</span></div>
-        <div class="choice-title">${rel.name}</div>
-        <div class="choice-rarity">${rel.rarity}</div>
-        <div class="choice-desc">${rel.desc}</div>
-        <div class="choice-cost">BIND RELIC</div>
+        <div class="choice-title">${info.title}</div>
+        <div class="choice-rarity">${info.tag}</div>
+        <div class="choice-desc">${info.desc}</div>
+        ${hintHTML(rel)}
+        <div class="choice-cost">${info.upgrade ? 'ETCH DEEPER' : 'BIND RELIC'}</div>
       `;
       card.addEventListener('click', () => {
         if (sourceInteractable) sourceInteractable.used = true;
@@ -5797,6 +7381,7 @@
       if (meta.questsDone >= 3) unlockFeat('quests_3');
       SFX.relic();
       showBanner('SIDE QUEST COMPLETE', activeQuest.rewardText);
+      grantClue('THE CHRONICLER PAYS IN GOSSIP');
       if (activeQuest.rewardType === 'ink_flask') {
         player.ink += 35; runInkEarned += 35;
         player.flasks = Math.min(player.maxFlasks + 1, player.flasks + 1);
@@ -5817,12 +7402,22 @@
           label: '[E] CLAIM CHRONICLER RELIQUARY'
         });
       }
+      placeInteractables();
       updateHUD();
     }
     updateQuestHUD();
   }
 
+  function chroniclerLine() {
+    const pg = CHRONICLER_LINES.pages(evidenceCount());
+    if (meta.runs <= 1 && !meta.lastOutcome) return CHRONICLER_LINES.first;
+    if (pg && Math.random() < 0.5) return pg;
+    if (meta.lastOutcome === 'win') return CHRONICLER_LINES.win;
+    return CHRONICLER_LINES.death[(meta.runs + (floor ? floor.floorNum : 0)) % CHRONICLER_LINES.death.length];
+  }
   function openQuestModal(npc) {
+    const cl = document.getElementById('chronicler-line');
+    if (cl) cl.innerHTML = `${chroniclerLine()}<br><span class="muted">Take one contract for this Sanctum.</span>`;
     const grid = document.getElementById('quest-cards');
     grid.innerHTML = '';
     const offers = room.questOffers || SIDE_QUESTS.slice(0, 3);
@@ -5911,6 +7506,57 @@
     setState('FORGE');
   }
 
+  function dailySeedString() {
+    const d = new Date();
+    return `RITE${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function refreshLoadoutUI() {
+    if (!weaponUnlocked(selectedWeapon)) selectedWeapon = 'greatsword';
+    document.querySelectorAll('#weapon-picker .weapon-opt').forEach(el => {
+      const id = el.getAttribute('data-weapon');
+      const w = WEAPONS[id];
+      const locked = !weaponUnlocked(id);
+      el.classList.toggle('locked', locked);
+      el.classList.toggle('selected', id === selectedWeapon);
+      if (locked) el.querySelector('.w-tag').textContent = `LEDGER RANK ${w.unlockRank}`;
+      el.title = locked ? `Reach Ledger Rank ${w.unlockRank} to unlock` : `${w.name} — Ink Art: ${w.artName}`;
+    });
+    const row = document.getElementById('keepsake-row');
+    if (row) {
+      if (!keepsakeUnlocked(selectedKeepsake)) selectedKeepsake = 'none';
+      row.innerHTML = '<span class="muted" style="font-family:Courier New,monospace;font-size:10px;align-self:center">KEEPSAKE:</span>';
+      KEEPSAKES.forEach(k => {
+        const b = document.createElement('button');
+        const open = keepsakeUnlocked(k.id);
+        b.className = 'keepsake-opt' + (k.id === selectedKeepsake ? ' selected' : '');
+        b.disabled = !open || (purePermadeath && k.id !== 'none');
+        b.textContent = open ? `${k.sym} ${k.name}` : `🔒 RANK ${keepsakeRank(k.id)}`;
+        b.title = open ? k.desc : `Reach Ledger Rank ${keepsakeRank(k.id)}: ${k.desc}`;
+        b.addEventListener('click', () => { SFX.init(); SFX.pickup(); selectedKeepsake = k.id; meta.keepsake = k.id; saveMeta(); refreshLoadoutUI(); });
+        row.appendChild(b);
+      });
+    }
+    const lb = document.getElementById('ledger-box');
+    if (lb) lb.innerHTML = `LEDGER RANK <strong>${ledgerRank()}</strong> / ${LEDGER_RANKS.length} · <strong>${meta.pages || 0}</strong> PAGES · CASE PAGES <strong>${evidenceCount()}/${CASE_PAGES.length}</strong>${ledgerBarHTML()}`;
+  }
+
+  function refreshBlotUI() {
+    const btn = document.getElementById('btn-blot');
+    const desc = document.getElementById('blot-desc');
+    if (!btn || !desc) return;
+    blotLevel = Math.min(blotLevel, meta.maxBlot || 0);
+    btn.disabled = !(meta.maxBlot > 0);
+    btn.classList.toggle('active', blotLevel > 0);
+    btn.textContent = meta.maxBlot > 0 ? `BLOT: ${blotLevel} / ${meta.maxBlot}` : 'BLOT: SEALED';
+    if (blotLevel > 0) {
+      desc.innerHTML = BLOT_LEVELS.slice(0, blotLevel).map(b => `<strong>${b.lvl}</strong> ${b.desc}`).join(' · ') + ` · <strong>+${blotLevel * 10}% INK</strong>`;
+    } else if (!(meta.maxBlot > 0)) {
+      desc.innerHTML = 'Slay all five Sanctum Guardians to close the Grimoire and unseal Blot levels.';
+    } else {
+      desc.innerHTML = 'Blot 0 — the Sanctum as first written. Click BLOT to raise the stakes.';
+    }
+  }
+
   function openCodexModal(fromState) {
     codexReturnState = fromState || (state === 'TITLE' ? 'TITLE' : 'PLAYING');
     renderCodexTab(codexTab);
@@ -5922,9 +7568,44 @@
     document.querySelectorAll('.codex-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
     const el = document.getElementById('codex-content');
     el.innerHTML = '';
-    if (tab === 'synergies') {
+    if (tab === 'case') {
+      if (caseState && player && state !== 'TITLE' && codexReturnState !== 'TITLE') {
+        const st = caseState.accused === null ? 'Not yet accused — you may name a suspect at any Guardian\'s door.'
+          : caseState.correct ? `CASE CLOSED: ${SUSPECTS[caseState.accused].name}.` : `FALSE ARREST: you named ${SUSPECTS[caseState.accused].name}.`;
+        el.innerHTML += `<div class="codex-entry unlocked"><h4>CASE BOARD — TONIGHT'S COURIER</h4><p>${st}<br>${caseState.found.length ? caseState.found.map((c, i) => `Clue ${i + 1}: ${c.text}`).join('<br>') : 'No clues yet.'}</p></div>`;
+        SUSPECTS.forEach((sp, i) => {
+          el.innerHTML += `<div class="codex-entry"><h4>${sp.name}</h4><p>${SUSPECT_TRAITS[i].join(' · ')}</p></div>`;
+        });
+      }
+      const ev = evidenceCount();
+      el.innerHTML += `<div class="codex-entry unlocked case-head"><h4>THE CASE OF THE UNWRITTEN NAME — ${ev} / ${CASE_PAGES.length} PAGES</h4><p>${STORY_PROLOGUE.text}</p></div>`;
+      SUSPECTS.forEach((sp, i) => {
+        const met = (meta.bossMeets[i] || 0) > 0;
+        el.innerHTML += `<div class="codex-entry ${met ? 'unlocked' : ''}"><h4>SUSPECT ${toRoman(i + 1)}: ${met ? sp.name : '???'}</h4><p>${met ? `<em>${sp.role}.</em> ${sp.motive}` : 'Not yet questioned. Descend to Sanctum ' + toRoman(i + 1) + '.'}</p></div>`;
+      });
+      CASE_PAGES.forEach((pg, i) => {
+        const got = !!meta.evidence[pg.id];
+        el.innerHTML += `<div class="codex-entry ${got ? 'unlocked' : ''}"><h4>${got ? `PAGE ${i + 1}: ${pg.title.toUpperCase()}` : `PAGE ${i + 1}: — MISSING —`}</h4><p>${got ? pg.text : 'Hidden somewhere in Sanctum ' + toRoman(pg.floor) + '. Clear rooms to turn it up.'}</p></div>`;
+      });
+    } else if (tab === 'relics') {
+      RELICS.forEach(r => {
+        const open = isRelicUnlocked(r);
+        const held = hasRelic(r.id);
+        el.innerHTML += open
+          ? `<div class="codex-entry ${held ? 'unlocked' : ''}"><h4>${r.sym} ${r.name} <span class="muted">· ${['', 'COMMON', 'RARE', 'LEGENDARY'][relicTier(r)]}</span></h4><p>${r.desc}</p></div>`
+          : `<div class="codex-entry"><h4>🔒 ??? </h4><p>Unearth by: ${r.unlock.text}</p></div>`;
+      });
+    } else if (tab === 'blot') {
+      el.innerHTML += `<div class="codex-entry unlocked"><h4>BLOT LEVELS — UNSEALED ${meta.maxBlot || 0}/${BLOT_LEVELS.length}</h4><p>Blot levels stack. Each adds +10% banked Soul Ink. Winning at your highest Blot unseals the next. Best victory: ${meta.bestBlotWin >= 0 ? 'Blot ' + meta.bestBlotWin : 'none yet'}.</p></div>`;
+      BLOT_LEVELS.forEach(b => {
+        const open = b.lvl <= (meta.maxBlot || 0);
+        el.innerHTML += `<div class="codex-entry ${b.lvl <= blotLevel ? 'unlocked' : ''}"><h4>${open ? '' : '🔒 '}BLOT ${b.lvl} — ${b.name}</h4><p>${b.desc}</p></div>`;
+      });
+    } else if (tab === 'synergies') {
       SYNERGIES.forEach(syn => {
         const active = hasSynergy(syn.id);
+        const known = syn.reqs.every(id => { const r = RELICS.find(x => x.id === id); return r && isRelicUnlocked(r); });
+        if (!known) { el.innerHTML += `<div class="codex-entry"><h4>🔒 ${syn.name}</h4><p>Requires a relic not yet unearthed.</p></div>`; return; }
         const rNames = syn.reqs.map(id => (RELICS.find(r => r.id === id) || {}).name || id).join(' + ');
         el.innerHTML += `<div class="codex-entry ${active ? 'unlocked' : ''}"><h4>${active ? '★ ' : ''}${syn.name}</h4><p><strong>Recipe:</strong> ${rNames}<br>${syn.desc}</p></div>`;
       });
@@ -5942,6 +7623,10 @@
         const k = (meta.bestiary && meta.bestiary[b.id]) || 0;
         el.innerHTML += `<div class="codex-entry ${k > 0 ? 'unlocked' : ''}"><h4>${b.name} — Slain: ${k}</h4><p>${b.desc}</p></div>`;
       });
+      BOSS_NAMES.forEach((nm, i) => {
+        const seen = (meta.bestFloor || 0) > i;
+        el.innerHTML += `<div class="codex-entry ${seen ? 'unlocked' : ''}"><h4>${seen ? nm : '??? — Guardian of Sanctum ' + toRoman(i + 1)}</h4><p>${seen ? BOSS_LORE[i] : 'Descend further to learn of this guardian.'}</p></div>`;
+      });
     } else if (tab === 'feats') {
       FEATS.forEach(f => {
         const done = !!(meta.feats && meta.feats[f.id]);
@@ -5953,7 +7638,7 @@
         el.innerHTML = '<div class="codex-entry"><h4>NO CHRONICLES YET</h4><p>Complete a descent into the Sanctum to record your ink history.</p></div>';
       } else {
         hist.forEach((h, idx) => {
-          el.innerHTML += `<div class="codex-entry unlocked"><h4>RUN #${hist.length - idx} — SANCTUM ${toRoman(h.floor)}${h.oath ? ' [OATH]' : ''}</h4><p>${h.weapon} · ${h.kills} Kills · ${h.relics} Relics · Seed #${h.seed}</p></div>`;
+          el.innerHTML += `<div class="codex-entry ${h.won ? 'unlocked' : ''}"><h4>${h.won ? '★ VICTORY' : 'SANCTUM ' + toRoman(h.floor)}${h.blot ? ' · BLOT ' + h.blot : ''}${h.oath ? ' [OATH]' : ''}${h.daily ? ' [DAILY]' : ''}</h4><p>${h.weapon} · ${h.kills} Kills · ${h.relics} Relics · Seed #${h.seed}${h.time ? ' · ' + h.time : ''}${h.cause ? '<br>' + h.cause : ''}</p></div>`;
         });
       }
     }
@@ -5962,8 +7647,9 @@
   function openCurseModal(altar) {
     const grid = document.getElementById('curse-cards');
     grid.innerHTML = '';
-    const forbPool = RELICS.filter(r => r.rarity === 'FORBIDDEN' && !hasRelic(r.id));
-    const rewardRelic = forbPool.length ? forbPool[Math.floor(Math.random() * forbPool.length)] : RELICS[Math.floor(Math.random() * RELICS.length)];
+    const forbPool = RELICS.filter(r => r.rarity === 'FORBIDDEN' && isRelicUnlocked(r) && relicLvl(r.id) < RELIC_MAX_LVL);
+    if (!altar.pact) altar.pact = forbPool.length ? forbPool[Math.floor(lr() * forbPool.length)] : drawRelics(1, 'vault')[0];
+    const rewardRelic = altar.pact;
 
     const c1 = document.createElement('div');
     c1.className = 'choice-card';
@@ -5971,7 +7657,8 @@
       <div class="choice-icon"><span style="font-size:24px;color:#fff">${rewardRelic.sym}</span></div>
       <div class="choice-title">BLOOD-INK PACT</div>
       <div class="choice-rarity">SACRIFICE 20% MAX VIT</div>
-      <div class="choice-desc">Bind <strong>${rewardRelic.name}</strong>: ${rewardRelic.desc}</div>
+      <div class="choice-desc">Bind <strong>${relicCardInfo(rewardRelic).title}</strong>: ${relicCardInfo(rewardRelic).desc}</div>
+      ${hintHTML(rewardRelic)}
       <div class="choice-cost">ACCEPT CURSE</div>
     `;
     c1.addEventListener('click', () => {
@@ -5997,8 +7684,8 @@
       room.cleared = false;
       room.locked = true;
       SFX.bossRoar();
-      room.enemies.push(makeEnemy('warden', ROOM_W * 0.3, ROOM_H * 0.5, floor.floorNum, true));
-      room.enemies.push(makeEnemy('wraith', ROOM_W * 0.7, ROOM_H * 0.5, floor.floorNum, true));
+      room.enemies.push(makeEnemy('warden', ROOM_W * 0.3, ROOM_H * 0.5, floor.floorNum, true, lr));
+      room.enemies.push(makeEnemy('wraith', ROOM_W * 0.7, ROOM_H * 0.5, floor.floorNum, true, lr));
       setState('PLAYING');
     });
 
@@ -6014,33 +7701,37 @@
     for (const syn of SYNERGIES) {
       if (!hasSynergy(syn.id)) {
         const missing = syn.reqs.filter(req => !hasRelic(req));
-        if (missing.length === 1) {
-          synRelic = RELICS.find(r => r.id === missing[0]);
+        const cand = RELICS.find(r => r.id === missing[0]);
+        if (missing.length === 1 && cand && isRelicUnlocked(cand)) {
+          synRelic = cand;
           break;
         }
       }
     }
-    const unowned = RELICS.filter(r => !hasRelic(r.id) && (!synRelic || r.id !== synRelic.id));
-    const pool = unowned.length >= 2 ? unowned : [...RELICS];
-    const r1 = pool[Math.floor(Math.random() * pool.length)];
-    const r2 = synRelic || pool[Math.floor(Math.random() * pool.length)];
-    const onSale = Math.random() < 0.55;
+    const shopDraw = drawRelics(2, 'shrine', synRelic ? [synRelic.id] : []);
+    const r1 = shopDraw[0] || synRelic || RELICS[0];
+    const r2rand = shopDraw[1];
+    const r2 = synRelic || r2rand || r1;
+    const onSale = lr() < 0.55;
 
     return [
       { id: 'heal',    name: 'Blood-Ink Vial',    rarity: 'RESTORE',  sym: '♥', desc: 'Restore 50% Max Vitality immediately.', baseCost: 20, sale: false, bought: false },
       { id: 'maxhp',   name: 'Marrow Chalice',    rarity: 'UPGRADE',  sym: '✚', desc: 'Gain +20 Max Vitality & +1 Ashen Flask charge.', baseCost: 30, sale: false, bought: false },
       { id: 'key',     name: 'Skeleton Key',      rarity: 'UTILITY',  sym: '⚷', desc: 'Unlocks Gilded Vault Chests for bonus Relics & Ink.', baseCost: 18, sale: false, bought: false },
-      { id: 'relic',   name: r1.name,             rarity: r1.rarity,  sym: r1.sym, desc: r1.desc, relicId: r1.id, baseCost: 44 + fl * 8, sale: onSale, bought: false },
-      { id: 'relic2',  name: r2.name,             rarity: synRelic ? 'SYNERGY MATCH' : r2.rarity, sym: r2.sym, desc: r2.desc, relicId: r2.id, baseCost: 52 + fl * 8, sale: false, bought: false },
+      { id: 'relic',   name: relicCardInfo(r1).title, rarity: relicCardInfo(r1).tag, sym: r1.sym, desc: relicCardInfo(r1).desc, relicId: r1.id, baseCost: 44 + fl * 8, sale: onSale, bought: false },
+      { id: 'relic2',  name: relicCardInfo(r2).title, rarity: synRelic ? 'SYNERGY MATCH' : relicCardInfo(r2).tag, sym: r2.sym, desc: relicCardInfo(r2).desc, relicId: r2.id, baseCost: 52 + fl * 8, sale: false, bought: false },
+      { id: 'redact',  name: 'Redaction Bar',     rarity: 'FORBIDDEN', sym: '▬', desc: 'Strike one law of the Sanctum for the rest of this descent.', baseCost: 50 + fl * 10, sale: false, bought: false },
       { id: 'mystery', name: 'Sealed Parchment',  rarity: 'GAMBLE',   sym: '?', desc: 'Unseal for a random Relic, +55 Soul Ink, or +10 DMG.', baseCost: 30, sale: false, bought: false }
     ];
   }
 
   function getShopPrice(item) {
+    if (isRedacted('peddler') && !room.peddlerFree && !item.bought) return 0;
     let p = item.baseCost;
     if (item.sale) p = Math.round(p * 0.5);
     if (room.shopBargained) p = Math.round(p * 0.65);
     if (player.shopDiscount > 0) p = Math.round(p * (1 - player.shopDiscount));
+    if (blot(4)) p = Math.round(p * 1.25);
     return Math.max(5, p);
   }
 
@@ -6075,6 +7766,7 @@
       if (canBuy) {
         card.addEventListener('click', () => {
           player.ink -= price;
+          if (price === 0 && isRedacted('peddler')) room.peddlerFree = true;
           item.bought = true;
           player.shopBuys++;
           if (player.shopBuys === 2 && player.shopDiscount === 0) {
@@ -6090,11 +7782,12 @@
             else player.flasks++;
           } else if (item.id === 'key') {
             player.keys++;
+          } else if (item.id === 'redact') {
+            player.redactions++;
           } else if (item.id === 'mystery') {
-            const roll = Math.random();
+            const roll = lr();
             if (roll < 0.45) {
-              const pool = RELICS.filter(r => !hasRelic(r.id));
-              const rel = pool.length ? pool[Math.floor(Math.random() * pool.length)] : RELICS[0];
+              const rel = drawRelics(1, 'vault')[0] || RELICS[0];
               grantRelic(rel, false);
             } else if (roll < 0.75) {
               player.ink += 55; runInkEarned += 55;
@@ -6132,7 +7825,7 @@
       card.innerHTML = `
         <div class="choice-icon"><span style="font-size:22px;color:#fff">✦</span></div>
         <div class="choice-title">${rt.title}</div>
-        <div class="choice-rarity">SANCTUM ${toRoman(nextFloor)}</div>
+        <div class="choice-rarity">SANCTUM ${toRoman(nextFloor)}${nextFloor >= FINAL_FLOOR ? ' — THE FINAL ARCHIVE' : ''}</div>
         <div class="choice-desc"><strong style="color:#fff">${rt.decree.name}</strong><br>${rt.decree.desc}<br><br><strong style="color:#fff">Boon:</strong> ${rt.giftLabel}</div>
         <div class="choice-cost">TAKE THIS PATH</div>
       `;
@@ -6151,6 +7844,13 @@
     const list = document.getElementById('altar-list');
     list.innerHTML = '';
     META_UPGRADES.forEach(u => {
+      if (u.lockRank && ledgerRank() < u.lockRank) {
+        const row = document.createElement('div');
+        row.className = 'altar-row';
+        row.innerHTML = `<div class="altar-info"><h4>🔒 ${u.name}</h4><p>Sealed until Ledger Rank ${u.lockRank}. ${u.desc}.</p></div><button class="ink-btn sm" disabled>SEALED</button>`;
+        list.appendChild(row);
+        return;
+      }
       const rank = meta.ranks[u.id] || 0;
       const maxed = rank >= u.max;
       const cost = u.baseCost + rank * u.step;
@@ -6196,9 +7896,18 @@
   window.addEventListener('resize', resize);
   window.addEventListener('keydown', e => {
     keys[e.code] = true;
+    // One-key restarts: the "one more run" loop should never wait on a menu
+    if (state === 'GAMEOVER' && performance.now() - gameOverAt > 700) {
+      if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); startNewRun(); return; }
+      if (e.code === 'KeyT') { forcedSeed = runSeed; startNewRun(); return; }
+      if (e.code === 'KeyA') { openAltarModal(); return; }
+      if (e.code === 'Escape') { setState('TITLE'); return; }
+    }
+    if (state === 'TITLE' && e.code === 'Enter' && document.activeElement.id !== 'seed-input') { startNewRun(); return; }
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') e.preventDefault();
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') performDash();
     if (e.code === 'KeyQ') performInkArt();
+    if (e.code === 'KeyX') { if (state === 'PLAYING') openRedactModal(); else if (state === 'REDACT') setState('PLAYING'); }
     if (e.code === 'KeyR') drinkFlask();
     if (e.code === 'KeyI') {
       if (state === 'PLAYING') openBagModal();
@@ -6218,15 +7927,17 @@
       if (state === 'PLAYING') openCodexModal('PLAYING');
       else if (state === 'CODEX') setState(codexReturnState);
     }
+    if ((e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && state === 'CASE') { setState('PLAYING'); return; }
     if (e.code === 'KeyE' || e.code === 'KeyF') performInteract();
     if (e.code === 'KeyM') {
       const m = SFX.toggleMute();
       document.getElementById('btn-mute').textContent = m ? 'MUTE' : 'SFX';
     }
+    if (state === 'PAUSED' && e.code === 'KeyN') { startNewRun(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (state === 'PLAYING') setState('PAUSED');
       else if (state === 'PAUSED') setState('PLAYING');
-      else if (state === 'MERCHANT' || state === 'CURSE' || state === 'FORGE' || state === 'QUEST' || state === 'BAG') setState('PLAYING');
+      else if (state === 'MERCHANT' || state === 'CURSE' || state === 'FORGE' || state === 'QUEST' || state === 'BAG' || state === 'CASE' || state === 'REDACT' || state === 'ACCUSE') setState('PLAYING');
       else if (state === 'CODEX') setState(codexReturnState);
     }
   });
@@ -6306,6 +8017,11 @@
   });
   document.getElementById('btn-bag').addEventListener('click', openBagModal);
   document.getElementById('btn-close-bag').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('btn-close-case').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('btn-withhold').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('btn-redact').addEventListener('click', openRedactModal);
+  document.getElementById('btn-close-redact').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('case-pill').addEventListener('click', () => { if (state === 'PLAYING') { openCodexModal('PLAYING'); renderCodexTab('case'); } });
   document.getElementById('btn-mode').addEventListener('click', () => {
     SFX.init(); SFX.pickup();
     turnBasedMode = !turnBasedMode;
@@ -6325,6 +8041,21 @@
     const bp = document.getElementById('btn-perma');
     bp.classList.toggle('active', purePermadeath);
     bp.textContent = purePermadeath ? 'PURE PERMADEATH: ON' : 'PURE PERMADEATH: OFF';
+    refreshLoadoutUI();
+  });
+  document.getElementById('btn-blot').addEventListener('click', () => {
+    if (!(meta.maxBlot > 0)) return;
+    SFX.init(); SFX.pickup();
+    blotLevel = (blotLevel + 1) % ((meta.maxBlot || 0) + 1);
+    refreshBlotUI();
+  });
+  document.getElementById('btn-daily').addEventListener('click', () => {
+    SFX.init(); SFX.pickup();
+    dailyRun = !dailyRun;
+    const bd = document.getElementById('btn-daily');
+    bd.classList.toggle('active', dailyRun);
+    bd.textContent = dailyRun ? `DAILY RITE: ${dailySeedString().slice(4)}` : 'DAILY RITE: OFF';
+    document.getElementById('seed-input').disabled = dailyRun;
   });
   document.getElementById('btn-oath').addEventListener('click', () => {
     SFX.init(); SFX.pickup();
@@ -6335,6 +8066,7 @@
   });
   document.querySelectorAll('#weapon-picker .weapon-opt').forEach(el => {
     el.addEventListener('click', () => {
+      if (el.classList.contains('locked')) return;
       SFX.init();
       SFX.pickup();
       selectedWeapon = el.getAttribute('data-weapon') || 'greatsword';
@@ -6347,6 +8079,7 @@
   document.getElementById('btn-restart-pause').addEventListener('click', startNewRun);
   document.getElementById('btn-quit-title').addEventListener('click', () => setState('TITLE'));
   document.getElementById('btn-retry').addEventListener('click', startNewRun);
+  document.getElementById('btn-retry-seed').addEventListener('click', () => { forcedSeed = runSeed; startNewRun(); });
   document.getElementById('btn-go-altar').addEventListener('click', openAltarModal);
   document.getElementById('btn-go-title').addEventListener('click', () => setState('TITLE'));
 
@@ -6356,8 +8089,10 @@
     document.getElementById('btn-mute').textContent = m ? 'MUTE' : 'SFX';
   });
   document.getElementById('btn-filter').addEventListener('click', () => {
-    visualMode = (visualMode + 1) % 4;
+    visualMode = (visualMode + 1) % VISUAL_LABELS.length;
+    if (visualMode === FILM_MODE && !FilmFX.available()) visualMode = 0;     // no WebGL2: skip the film print
     document.getElementById('btn-filter').textContent = VISUAL_LABELS[visualMode];
+    try { localStorage.setItem('inkbound_visual_mode', String(visualMode)); } catch (e) {}
   });
   document.getElementById('btn-touch').addEventListener('click', () => {
     document.getElementById('touch-controls').classList.toggle('visible');
@@ -6411,10 +8146,45 @@
     lastTime = ts;
     update(dt);
     render();
+    presentFrame();
     rafId = requestAnimationFrame(loop);
   }
 
+  // In FILM mode the 2D frame is re-projected through the print shader. The print's
+  // condition follows the run: colder and more damaged as Vitality falls, warmer when healthy.
+  let filmPerf = { t0: 0, n: 0, warned: false };
+  function presentFrame() {
+    if (visualMode !== FILM_MODE) { FilmFX.hide(); filmPerf.n = 0; return; }
+    // Safety net: if the print pass drags this device below ~28 fps for 4 s, fall back to ETCH
+    const now = performance.now();
+    if (filmPerf.n === 0) filmPerf.t0 = now;
+    filmPerf.n++;
+    if (now - filmPerf.t0 > 4000) {
+      if (filmPerf.n / ((now - filmPerf.t0) / 1000) < 28) {
+        visualMode = 0;
+        document.getElementById('btn-filter').textContent = VISUAL_LABELS[0];
+        try { localStorage.setItem('inkbound_visual_mode', '0'); } catch (e) {}
+        FilmFX.hide();
+        if (state === 'PLAYING') showLore('“The projector sputters — FILM look switched off: this device is too slow for it.”');
+        return;
+      }
+      filmPerf.n = 1; filmPerf.t0 = now;
+    }
+    let strength = 0.5, sepia = 0.26;
+    if (player && state !== 'TITLE') {
+      const hurt = 1 - Math.max(0, Math.min(1, player.hp / player.maxHp));
+      strength = 0.42 + hurt * 0.55;
+      sepia = 0.28 - hurt * 0.18;
+      if (room && room.type === 'BOSS' && room.enemies.some(e => e.isBoss && e.hp > 0)) strength += 0.1;
+    }
+    FilmFX.draw(canvas, viewW, viewH, { strength: Math.min(1.1, strength), sepia });
+  }
+
   window.onload = () => {
+    if (visualMode === FILM_MODE && !FilmFX.available()) visualMode = 0;
+    document.getElementById('btn-filter').textContent = VISUAL_LABELS[visualMode];
+    selectedWeapon = weaponUnlocked(meta.weapon) ? meta.weapon : 'greatsword';
+    selectedKeepsake = meta.keepsake || 'none';
     Atlas.init();
     refreshTitleStats();
     resize();
