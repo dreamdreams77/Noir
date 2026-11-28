@@ -3123,6 +3123,7 @@
   let inkWebs = [];
   let bossBeams = [];
   let inkRains = [];
+  let dyingFigures = [];
   // Seeded loot stream: same seed + same choices => same relic drafts, shop stock & room rewards
   let lootRng = Math.random;
   function lr() { return lootRng(); }
@@ -3390,6 +3391,7 @@
     inkWebs = [];
     bossBeams = [];
     inkRains = [];
+    dyingFigures = [];
     boardRipples = [];
     roomTransitionAlpha = 0.7;
     roomTookDamage = false;
@@ -4058,6 +4060,8 @@
     if (e.affix === 'IRONCLAD' && !isExecute) dmg = Math.max(1, Math.round(dmg * 0.7));
 
     e.hp -= dmg;
+    if (!e.anim) animTick(e, 0);
+    e.anim.hurt = 1; e.anim.hurtAng = knockAngle || 0;
     runStats.dmgDealt += Math.max(0, Math.min(dmg, dmg + e.hp));
     e.hitFlash = 0.12;
     if (hasRelic('frost')) e.chillTimer = 2.6;
@@ -4130,8 +4134,13 @@
     updateHUD();
   }
 
+  function addDying(e) {
+    const ang = e.anim ? e.anim.hurtAng : Math.random() * Math.PI * 2;
+    dyingFigures.push({ e, t: 0, dur: e.isBoss ? 1.2 : .55, dir: Math.cos(ang) >= 0 ? 1 : -1 });
+  }
   function onEnemyKilled(e) {
     runKills++;
+    addDying(e);
     meta.totalKills++;
     const bKey = e.isBoss ? 'boss' : e.kind;
     meta.bestiary[bKey] = (meta.bestiary[bKey] || 0) + 1;
@@ -4173,7 +4182,7 @@
     // A fallen guardian takes its summoned retinue with it
     if (e.isBoss) {
       for (const o of room.enemies) {
-        if (o !== e && o.hp > 0 && o.summoned) { o.hp = 0; spawnInkBurst(o.x, o.y, 10, '#888888'); }
+        if (o !== e && o.hp > 0 && o.summoned) { o.hp = 0; spawnInkBurst(o.x, o.y, 10, '#888888'); addDying(o); }
       }
       runStats.bosses++;
     }
@@ -4355,6 +4364,7 @@
     const taken = Math.round(amount * ((activeDecree && activeDecree.id === 'glass') ? 1.35 : 1.0) * (psalterPenalty ? 1.25 : 1.0));
     FilmFX.kick(Math.min(1, taken / 30));
     runStats.dmgTaken += taken;
+    if (player.anim) { player.anim.hurt = 1; player.anim.hurtAng = player.aimAngle + Math.PI; }
     player.hp = Math.max(0, player.hp - taken);
     roomTookDamage = true;
     player.invuln = 0.72;
@@ -4996,8 +5006,21 @@
       if (e.hp <= 0) continue;
       if (!turnBasedMode) updateEnemy(e, dt);
       else { e.hitFlash = Math.max(0, e.hitFlash - dt); e.phase += dt * 3; }
+      animTick(e, dt);
     }
     room.enemies = room.enemies.filter(e => e.hp > 0);
+    // dying figures collapse into the ink
+    for (const d of dyingFigures) d.t += dt;
+    dyingFigures = dyingFigures.filter(d => d.t < d.dur);
+    // player animation timers
+    {
+      const PA = player.anim || (player.anim = { px: player.x, py: player.y, spd: 0, lean: 0, hurt: 0, hurtAng: 0 });
+      const dx = player.x - PA.px, dy = player.y - PA.py; PA.px = player.x; PA.py = player.y;
+      let v = dt > 0 ? Math.hypot(dx, dy) / dt : 0; if (v > 1400) v = 0;
+      PA.spd += (v - PA.spd) * Math.min(1, dt * 12);
+      PA.lean += ((v > 5 ? Math.max(-1, Math.min(1, dx / dt / 300)) : 0) - PA.lean) * Math.min(1, dt * 10);
+      PA.hurt = Math.max(0, PA.hurt - dt * 5);
+    }
 
     // Update enemy projectiles
     const epMul = (blot(5) ? 1.2 : 1.0) * (isRedacted('bolts') ? 0.75 : 1.0);
@@ -6656,10 +6679,28 @@
     }
 
     const lx = -facing * 10, ly = 2 + bob * 0.5;
-    Ink(40, () => {
+    Ink(44, () => {
+    const PA = player.anim || NOANIM, mv = Math.min(1, PA.spd / 150);
+    // feet stepping under the cloak (each lifts on its forward swing)
+    for (let i = 0; i < 2; i++) {
+      const ph = player.walkPhase + i * Math.PI;
+      const fx = (i ? 4 : -4) + Math.sin(ph) * 4 * mv, fy = 12.5 - Math.max(0, Math.cos(ph)) * 3 * mv;
+      ctx.fillStyle = '#0a0a0a'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(fx, fy, 3.2, 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // body: lean into the walk, lunge with the slash, stretch along the dash, squash when hit
+    const sl = slashes.length ? slashes[slashes.length - 1] : null;
+    const prog = sl ? 1 - sl.life / sl.maxLife : 1;
+    const lunge = sl ? (1 - prog) * (sl.isFinisher ? 6 : 3.5) : 0;
+    ctx.translate(Math.cos(player.aimAngle) * lunge + Math.cos(PA.hurtAng) * 3 * PA.hurt, Math.sin(player.aimAngle) * lunge + Math.sin(PA.hurtAng) * 3 * PA.hurt);
+    if (player.dashTime > 0) { const da = Math.atan2(player.dashVy, player.dashVx); ctx.rotate(da); ctx.scale(1.3, .78); ctx.rotate(-da); }
+    const psy = 1 - .16 * PA.hurt + Math.sin(player.walkPhase * 2) * .03 * mv, psx = 1 + (1 - psy) * .8;
+    ctx.translate(0, 12); ctx.rotate(PA.lean * .14 - Math.cos(PA.hurtAng) * .22 * PA.hurt); ctx.scale(psx, psy); ctx.translate(0, -12);
+    // the weapon sweeps through the slash arc instead of just pointing at the cursor
+    const weaponAng = sl ? sl.angle + sl.dir * (-sl.arc * .5 + sl.arc * Math.min(1, prog * 1.15)) : player.aimAngle;
     // Weapon-specific rendered silhouette
     ctx.save();
-    ctx.rotate(player.aimAngle);
+    ctx.rotate(weaponAng);
     const wid = player.weapon ? player.weapon.id : 'greatsword';
     ctx.fillStyle = '#e8e8e8';
     ctx.strokeStyle = '#050505';
@@ -6724,59 +6765,52 @@
     ctx.restore();
   }
 
-  function drawEnemies() {
-    for (const e of room.enemies) {
-      const flash = e.hitFlash > 0;
-      const bob = Math.sin(e.phase) * 2.5;
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      if (e.dormant > 0) {
-        // Rising from the ink: faded body over a spreading pool
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.beginPath(); ctx.ellipse(0, e.r * 0.6, e.r * 1.4, e.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.setLineDash([3, 3]);
-        ctx.beginPath(); ctx.arc(0, 0, e.r + 8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        ctx.globalAlpha = Math.max(0.25, 1 - Math.min(1, e.dormant));
-      }
-
-      // Telegraph indicator (stark white dashed line or ring)
-      if (e.telegraph > 0) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([5, 4]);
-        if (e.kind === 'hound' || (e.isBoss && e.teleLine)) {
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(e.teleAngle) * 180, Math.sin(e.teleAngle) * 180);
-          ctx.stroke();
-        } else {
-          ctx.beginPath(); ctx.arc(0, 0, e.r + 12 + Math.sin(time * 30) * 3, 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.beginPath(); ctx.ellipse(0, e.r * 0.78, e.r * 0.9, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-
-      if (e.isBoss) {
-        // Pulsing arcane floor seal beneath Boss (on the floor: not part of the inked figure)
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(0, 22, 46 + Math.sin(time * 4) * 3, 20, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-      const fill = flash ? '#ffffff' : '#101010';
-      const stroke = flash ? '#ffffff' : (e.chillTimer > 0 ? '#a0a0a0' : '#f0f0f0');
-      Ink(e.isBoss ? 80 : e.r + 24, () => {
+  // ---------- animated enemy figure (drawn inside the ink pass) ----------
+  const NOANIM = { spd: 0, walk: 0, atk: 0, wind: 0, hurt: 0, hurtAng: 0, lean: 0 };
+  // two legs from hips: each foot swings along the stride and lifts on its forward swing
+  // per-enemy animation state, derived from what the AI actually does (no AI changes needed)
+  function animTick(e, dt) {
+    const A = e.anim || (e.anim = { px: e.x, py: e.y, spd: 0, walk: Math.random() * 6, atk: 0, wind: 0, hurt: 0, hurtAng: 0, lean: 0, lastTele: 0 });
+    const dx = e.x - A.px, dy = e.y - A.py; A.px = e.x; A.py = e.y;
+    let v = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
+    if (v > 900) v = 0;                                        // a blink or a snap to the grid is not a walk
+    A.spd += (v - A.spd) * Math.min(1, dt * 10);
+    A.lean += ((v > 5 ? Math.max(-1, Math.min(1, dx / dt / 260)) : 0) - A.lean) * Math.min(1, dt * 8);
+    A.walk += dt * (1.5 + A.spd * .085);
+    if (A.lastTele > 0 && !(e.telegraph > 0)) A.atk = 1;      // the telegraph just released: strike
+    A.lastTele = e.telegraph || 0;
+    A.wind += ((e.telegraph > 0 ? 1 : 0) - A.wind) * Math.min(1, dt * 9);
+    if (e.dashTime > 0) A.atk = Math.max(A.atk, .85);
+    A.atk = Math.max(0, A.atk - dt * 3.5);
+    A.hurt = Math.max(0, A.hurt - dt * 5);
+  }
+  function legs(g, hips, len, mv, walk, w) {
+    g.save(); g.strokeStyle = g.strokeStyle; g.lineWidth = w; g.lineCap = 'round'; g.beginPath();
+    hips.forEach(([hx, hy], i) => {
+      const ph = walk + i * Math.PI, sw = Math.sin(ph) * len * .75 * mv, lift = Math.max(0, Math.cos(ph)) * len * .45 * mv;
+      g.moveTo(hx, hy); g.lineTo(hx + sw * .5, hy + len * .55 - lift * .5); g.lineTo(hx + sw, hy + len - lift);
+    });
+    g.stroke(); g.restore();
+  }
+  function drawEnemyBody(e, flash, bob, fill, stroke) {
+      const A = e.anim || NOANIM, mv = Math.min(1, A.spd / 110);
+      const flying = e.isBoss || e.kind === 'wraith';
+      // body pose: step bounce, lean into the walk, wind-up crouch, strike stretch, hit squash & recoil
+      const slam = e.kind === 'warden' ? -1 : 1;                       // the warden rises before it slams
+      const sy = 1 - .12 * A.wind * slam + .13 * A.atk * slam - .17 * A.hurt + (flying ? 0 : Math.sin(A.walk * 2) * .035 * mv);
+      const sx = 1 + (1 - sy) * .8;
+      const hop = flying ? Math.sin(time * 3 + e.phase) * 1.5 : Math.abs(Math.sin(A.walk)) * 2.2 * mv;
+      const lean = A.lean * .16 - e.facing * .2 * A.wind + e.facing * .24 * A.atk - Math.cos(A.hurtAng) * .3 * A.hurt;
+      const ox = e.facing * 5 * A.atk + Math.cos(A.hurtAng) * 4 * A.hurt, oy = Math.sin(A.hurtAng) * 3 * A.hurt;
+      const feet = flying ? 0 : e.r * .75;
+      ctx.translate(ox, feet - hop + oy); ctx.rotate(lean); ctx.scale(sx, sy); ctx.translate(0, -feet);
       ctx.fillStyle = fill;
       ctx.strokeStyle = stroke;
       ctx.lineWidth = e.isBoss ? 2.2 : 1.7;
 
       if (e.isBoss) {
         // Ornate multi-winged Gothic Seraph/Archivist Boss
-        const wingSpan = 56 + Math.sin(time * 5) * 6;
+        const wingSpan = 56 + Math.sin(time * 5 + A.walk * .8) * (6 + 6 * mv) + 14 * A.atk - 8 * A.wind;
         // Orbiting etched ink-blades around Boss
         for (let bi = 0; bi < 4; bi++) {
           const ba = time * 2.2 + (bi / 4) * Math.PI * 2;
@@ -6843,7 +6877,9 @@
         ctx.fillStyle = flash ? '#050505' : '#ffffff';
         ctx.beginPath(); ctx.arc(-7, -14 + bob, 3.5, 0, Math.PI * 2); ctx.arc(7, -14 + bob, 3.5, 0, Math.PI * 2); ctx.fill();
       } else if (e.kind === 'thrall') {
-        // Hunched skeleton with jagged cleaver
+        // Hunched skeleton with jagged cleaver — bony legs stride under it
+        legs(ctx, [[-4, 11], [4, 11]], 7, mv, A.walk, 2.2);
+        ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.7;
         ctx.beginPath(); ctx.arc(0, -8 + bob, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(-9, 12); ctx.lineTo(-6, -1 + bob); ctx.lineTo(6, -1 + bob); ctx.lineTo(9, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
         // Etched skeletal ribcage lines
@@ -6854,26 +6890,39 @@
         ctx.moveTo(-4, 5 + bob); ctx.lineTo(4, 5 + bob);
         ctx.moveTo(-3, 8 + bob); ctx.lineTo(3, 8 + bob);
         ctx.stroke();
-        // Notched cleaver blade
+        // Notched cleaver blade: raised on the wind-up, chopped down on the strike
+        ctx.save();
+        ctx.translate(e.facing * 7, -2 + bob);
+        ctx.rotate(e.facing * (-1.25 * A.wind + 1.1 * A.atk + Math.sin(A.walk) * .15 * mv));
         ctx.fillStyle = '#e5e5e5';
-        ctx.fillRect(e.facing * 8, -4 + bob, e.facing * 13, 5);
+        ctx.fillRect(e.facing * 1, -2, e.facing * 13, 5);
+        ctx.restore();
         ctx.fillStyle = flash ? '#050505' : '#ffffff';
         ctx.fillRect(-3, -10 + bob, 2, 2); ctx.fillRect(2, -10 + bob, 2, 2);
       } else if (e.kind === 'acolyte') {
-        // Tall pointed-hood cultist with swinging censer
+        // Tall pointed-hood cultist with swinging censer — feet shuffle under the robe
+        legs(ctx, [[-4, 9], [4, 9]], 5, mv, A.walk, 2);
+        ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(-11, 13); ctx.lineTo(0, -22 + bob); ctx.lineTo(11, 13); ctx.closePath();
         ctx.fill(); ctx.stroke();
-        const cx = Math.sin(e.phase * 1.4) * 14;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx, 10); ctx.stroke();
+        const cx = Math.sin(e.phase * 1.4) * 14 * (1 - A.wind) + e.facing * 15 * A.wind, cy = 10 - 20 * A.wind + 6 * A.atk;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx, cy); ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(cx, 10, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 3.5 + 1.5 * A.wind, 0, Math.PI * 2); ctx.fill();
         // Trailing white incense smoke curl
         ctx.strokeStyle = 'rgba(255,255,255,0.4)';
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(cx, 6); ctx.quadraticCurveTo(cx - 5, -4, cx + 3, -12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.quadraticCurveTo(cx - 5, cy - 14, cx + 3, cy - 22); ctx.stroke();
       } else if (e.kind === 'hound') {
-        // Angular gargoyle beast
+        // Angular gargoyle beast — a four-legged gallop (legs stretch out flat in the lunge)
+        const gal = A.walk * 1.5;
+        ctx.save(); ctx.strokeStyle = stroke; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath();
+        for (const [lx0, ph] of [[-9, 0], [-5, Math.PI], [7, Math.PI * .5], [11, Math.PI * 1.5]]) {
+          const sw = Math.sin(gal + ph) * 6 * mv, reach = A.atk * 7 * (lx0 > 0 ? 1 : -1);
+          ctx.moveTo(lx0 * e.facing, 8); ctx.lineTo((lx0 + sw + reach) * e.facing, 16 - Math.max(0, Math.cos(gal + ph)) * 3 * mv - A.atk * 4);
+        }
+        ctx.stroke(); ctx.restore();
         ctx.beginPath();
         ctx.moveTo(-15, 6); ctx.lineTo(-10, -8 + bob); ctx.lineTo(12, -10 + bob);
         ctx.lineTo(16, 2); ctx.lineTo(8, 10); ctx.lineTo(-10, 10); ctx.closePath();
@@ -6881,7 +6930,9 @@
         ctx.fillStyle = flash ? '#050505' : '#ffffff';
         ctx.fillRect(e.facing * 6, -6 + bob, 3, 2.5);
       } else if (e.kind === 'warden') {
-        // Massive iron bell-knight
+        // Massive iron bell-knight — heavy stomping legs
+        legs(ctx, [[-8, 16], [8, 16]], 6, mv * .8, A.walk * .7, 4.5);
+        ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(-19, 18); ctx.lineTo(-16, -14 + bob); ctx.quadraticCurveTo(0, -26 + bob, 16, -14 + bob); ctx.lineTo(19, 18);
         ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -6893,7 +6944,7 @@
         ctx.strokeStyle = stroke;
         ctx.lineWidth = 1.5;
         for (let li = -1; li <= 1; li++) {
-          const legSway = Math.sin(e.phase * 2.5 + li) * 5;
+          const legSway = Math.sin(A.walk * 2.4 + li * 2.1) * (2 + 5 * mv) + A.wind * 3 * li;
           ctx.beginPath();
           ctx.moveTo(-6, li * 4); ctx.lineTo(-18, li * 8 + legSway);
           ctx.moveTo(6, li * 4); ctx.lineTo(18, li * 8 - legSway);
@@ -6908,14 +6959,85 @@
         // Floating tattered wraith scribe
         ctx.beginPath();
         ctx.arc(0, -10 + bob, 9, Math.PI, 0);
-        ctx.lineTo(11, 12 + bob); ctx.lineTo(4, 6 + bob); ctx.lineTo(0, 14 + bob);
-        ctx.lineTo(-5, 6 + bob); ctx.lineTo(-11, 12 + bob); ctx.closePath();
+        const rp = i => Math.sin(time * 9 + i * 1.7 + A.walk) * (1.5 + 2 * mv);
+        ctx.lineTo(11 + rp(0), 12 + bob + rp(1)); ctx.lineTo(4, 6 + bob); ctx.lineTo(rp(2), 14 + bob + rp(3));
+        ctx.lineTo(-5, 6 + bob); ctx.lineTo(-11 + rp(4), 12 + bob + rp(5)); ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = flash ? '#050505' : '#ffffff';
         ctx.beginPath(); ctx.arc(-3, -10 + bob, 2, 0, Math.PI * 2); ctx.arc(3, -10 + bob, 2, 0, Math.PI * 2); ctx.fill();
       }
-      }, { hatch: !flash, seed: (e.id ? e.id.charCodeAt(0) : 0) % 17, weight: e.isBoss ? 4 : 3.2, body: e.isBoss ? 40 : e.r + 2,
-        key: e, sig: `${flash ? 1 : 0}${e.chillTimer > 0 ? 1 : 0}${e.facing}${e.staggerTimer > 0 ? 1 : 0}` });
+  }
+
+  function drawDying() {
+    for (const d of dyingFigures) {
+      const e = d.e, k = Math.min(1, d.t / d.dur), ease = 1 - Math.pow(1 - k, 2);
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      // the ink pool it sinks into
+      ctx.fillStyle = `rgba(0,0,0,${0.7 * Math.min(1, k * 3)})`;
+      ctx.beginPath(); ctx.ellipse(0, e.r * .7, e.r * (1 + ease * .9), e.r * (.35 + ease * .3), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1 - k * k;
+      // topple away from the killing blow, crumple and sink
+      const feet = e.isBoss || e.kind === 'wraith' ? 0 : e.r * .75;
+      ctx.translate(0, feet + ease * e.r * .35);
+      ctx.rotate(d.dir * ease * (e.isBoss ? .35 : 1.0));
+      ctx.scale(1 + ease * .25, 1 - ease * .7);
+      ctx.translate(0, -feet);
+      const flash = d.t < .08;
+      Ink(e.isBoss ? 84 : e.r + 28, () => drawEnemyBody(e, flash, 0, flash ? '#ffffff' : '#101010', flash ? '#ffffff' : '#f0f0f0'), { hatch: !flash, seed: 3, weight: e.isBoss ? 4 : 3.2, body: e.isBoss ? 40 : e.r + 2 });
+      ctx.restore();
+    }
+  }
+
+  function drawEnemies() {
+    drawDying();
+    for (const e of room.enemies) {
+      const flash = e.hitFlash > 0;
+      const bob = Math.sin(e.phase) * 2.5;
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      if (e.dormant > 0) {
+        // Rising from the ink: faded body over a spreading pool
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        ctx.beginPath(); ctx.ellipse(0, e.r * 0.6, e.r * 1.4, e.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(0, 0, e.r + 8, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = Math.max(0.25, 1 - Math.min(1, e.dormant));
+      }
+
+      // Telegraph indicator (stark white dashed line or ring)
+      if (e.telegraph > 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        if (e.kind === 'hound' || (e.isBoss && e.teleLine)) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(e.teleAngle) * 180, Math.sin(e.teleAngle) * 180);
+          ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(0, 0, e.r + 12 + Math.sin(time * 30) * 3, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.beginPath(); ctx.ellipse(0, e.r * 0.78, e.r * 0.9, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (e.isBoss) {
+        // Pulsing arcane floor seal beneath Boss (on the floor: not part of the inked figure)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(0, 22, 46 + Math.sin(time * 4) * 3, 20, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      const fill = flash ? '#ffffff' : '#101010';
+      const stroke = flash ? '#ffffff' : (e.chillTimer > 0 ? '#a0a0a0' : '#f0f0f0');
+      Ink(e.isBoss ? 84 : e.r + 28, () => drawEnemyBody(e, flash, bob, fill, stroke)
+      , { hatch: !flash, seed: (e.id ? e.id.charCodeAt(0) : 0) % 17, weight: e.isBoss ? 4 : 3.2, body: e.isBoss ? 40 : e.r + 2,
+        key: e, sig: `${flash ? 1 : 0}${e.chillTimer > 0 ? 1 : 0}${e.facing}${e.staggerTimer > 0 ? 1 : 0}${e.anim && e.anim.hurt > .6 ? 1 : 0}` });
 
       // Staggered star halo (ready for EXECUTE!)
       if (e.staggerTimer > 0) {
