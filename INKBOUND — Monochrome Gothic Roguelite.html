@@ -2809,7 +2809,7 @@
   // 7. CORE GAME STATE
   // =========================================================================
   const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');   // swapped to an offscreen context while a figure is being inked
   const miniCanvas = document.getElementById('minimap-canvas');
   const mctx = miniCanvas.getContext('2d');
   const lightCanvas = makeCanvas(ROOM_W, ROOM_H);
@@ -2938,6 +2938,86 @@
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         return true;
       }
+    };
+  })();
+
+  // =========================================================================
+  // 7c. INKED FIGURES: every character is drawn into a small offscreen canvas, then
+  // printed like a white-line woodcut — a heavy black ink contour that "boils" (is
+  // redrawn by hand ~8x a second), and white engraved hatching on the side facing the
+  // light, cross-hatched where the light is strongest, falling off to solid black.
+  // =========================================================================
+  let renderScale = 1;
+  const Ink = (() => {
+    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = 64; return c; };
+    const fig = mk(), mask = mk(), hat = mk();
+    const fg = fig.getContext('2d'), mg = mask.getContext('2d'), hg = hat.getContext('2d');
+    const tile = (dir) => {
+      const T = 5, t = document.createElement('canvas'); t.width = t.height = T; const g = t.getContext('2d');
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.1;
+      g.beginPath();
+      if (dir > 0) { g.moveTo(0, T); g.lineTo(T, 0); g.moveTo(-1, 1); g.lineTo(1, -1); g.moveTo(T - 1, T + 1); g.lineTo(T + 1, T - 1); }
+      else { g.moveTo(0, 0); g.lineTo(T, T); g.moveTo(T - 1, -1); g.lineTo(T + 1, 1); g.moveTo(-1, T - 1); g.lineTo(1, T + 1); }
+      g.stroke(); return t;
+    };
+    const patA = hg.createPattern(tile(1), 'repeat'), patB = hg.createPattern(tile(-1), 'repeat');
+    const grow = (S) => { for (const c of [fig, mask, hat]) if (c.width < S) { c.width = c.height = Math.ceil(S / 32) * 32; } };
+    function hatchPass(S, R, pat, reach, peak, step) {
+      hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = 'source-over'; hg.clearRect(0, 0, S, S);
+      hg.drawImage(fig, 0, 0, S, S, 0, 0, S, S);
+      hg.globalCompositeOperation = 'source-in';
+      if (pat.setTransform) pat.setTransform(new DOMMatrix([1, 0, 0, 1, step % 2, (step >> 1) % 2]));   // the engraving boils with the outline
+      hg.fillStyle = pat; hg.fillRect(0, 0, S, S);
+      hg.globalCompositeOperation = 'destination-in';
+      const h = S / 2, gr = hg.createLinearGradient(h - R * .8, h - R * .9, h + R * .7, h + R * .8);
+      gr.addColorStop(0, `rgba(0,0,0,${peak})`); gr.addColorStop(reach, `rgba(0,0,0,${peak * .55})`); gr.addColorStop(Math.min(1, reach + .25), 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      hg.fillStyle = gr; hg.fillRect(0, 0, S, S);
+      hg.globalCompositeOperation = 'source-over';
+    }
+    // Cached figures are re-inked 12 times a second ("hand-cranked", like the film); in between, one drawImage.
+    const cache = new WeakMap();
+    const RATE = 12;
+    return function inkFigure(R, drawFn, opt = {}) {
+      const k = renderScale, S = Math.ceil(R * 2 * k) + 10, h = S / 2, w = S / k;
+      const step = Math.floor(time * RATE), seed = opt.seed || 0;
+      let slot = null;
+      if (opt.key) {
+        slot = cache.get(opt.key);
+        if (slot && slot.step === step && slot.sig === opt.sig && slot.S === S) { ctx.drawImage(slot.c, 0, 0, S, S, -h / k, -h / k, w, w); return; }
+        if (!slot) { slot = { c: document.createElement('canvas') }; cache.set(opt.key, slot); }
+        if (slot.c.width < S) slot.c.width = slot.c.height = Math.ceil(S / 16) * 16;
+        slot.step = step; slot.sig = opt.sig; slot.S = S;
+      }
+      grow(S);
+      // 1. draw the figure offscreen (the drawing code still says ctx — it is pointed here for the call)
+      fg.setTransform(1, 0, 0, 1, 0, 0); fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, S, S);
+      fg.setTransform(k, 0, 0, k, h, h);
+      const main = ctx; ctx = fg;
+      try { drawFn(); } finally { ctx = main; fg.setTransform(1, 0, 0, 1, 0, 0); }
+      // 2. silhouette mask in black ink
+      mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, S, S);
+      mg.drawImage(fig, 0, 0, S, S, 0, 0, S, S);
+      mg.globalCompositeOperation = 'source-in'; mg.fillStyle = '#000'; mg.fillRect(0, 0, S, S);
+      mg.globalCompositeOperation = 'source-over';
+      // composite into the entity's cached canvas (pixel space), or straight onto the frame (world space)
+      let out, ox, oy, sc;
+      if (slot) { out = slot.c.getContext('2d'); out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, S, S); ox = 0; oy = 0; sc = 1; }
+      else { out = main; ox = -h / k; oy = -h / k; sc = 1 / k; }
+      const put = (src, dx = 0, dy = 0) => out.drawImage(src, 0, 0, S, S, ox + dx * sc, oy + dy * sc, S * sc, S * sc);
+      // 3. the boiling contour: the mask stamped around the figure, its weight re-drawn each step
+      const o = opt.weight || 3.2;
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, j = 1 + .32 * Math.sin(Math.floor(step * 8 / RATE) * 1.7 + i * 2.3 + seed);
+        put(mask, Math.cos(a) * o * j, Math.sin(a) * o * j);
+      }
+      put(fig);
+      // 4. white-line engraving: hatching toward the light, cross-hatching where it is strongest
+      if (opt.hatch !== false) {
+        const r = Math.min(R, opt.body || R) * k, bs = Math.floor(step * 8 / RATE);
+        hatchPass(S, r, patA, .55, 1, bs + seed); put(hat);
+        hatchPass(S, r, patB, .28, .9, bs + seed + 1); put(hat);
+      }
+      if (slot) main.drawImage(slot.c, 0, 0, S, S, -h / k, -h / k, w, w);
     };
   })();
 
@@ -5430,6 +5510,7 @@
 
     // Fit scale slightly if viewport is smaller than room, otherwise crisp 1:1
     const scale = Math.min(1.15, Math.max(0.68, Math.min(viewW / (ROOM_W * 0.92), viewH / (ROOM_H * 0.92))));
+    renderScale = scale;
 
     ctx.save();
     ctx.translate(viewW / 2 + sx, viewH / 2 + sy);
@@ -6363,6 +6444,7 @@
           ctx.fillRect(-3, -5, 6, 7);
         }
       } else if (it.type === 'MERCHANT') {
+        Ink(44, () => {
         // Hooded Pale Peddler behind a cloth-draped table
         ctx.fillStyle = '#121212';
         ctx.strokeStyle = '#e0e0e0';
@@ -6382,6 +6464,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-20, -6, 5, 6);
         ctx.fillRect(14, -7, 6, 7);
+        }, { seed: 11, body: 24, key: it, sig: '' });
       } else if (it.type === 'WELL') {
         ctx.fillStyle = '#060606';
         ctx.strokeStyle = '#ffffff';
@@ -6397,6 +6480,7 @@
         }
       } else if (it.type === 'QUEST') {
         // The Chained Chronicler: hooded shackled scribe holding a stark white scroll
+        Ink(34, () => {
         ctx.fillStyle = '#0e0e0e';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.8;
@@ -6408,6 +6492,7 @@
         ctx.fillRect(6, -6, 9, 12);
         ctx.fillStyle = '#050505';
         ctx.fillRect(8, -3, 5, 1.5); ctx.fillRect(8, 0, 5, 1.5);
+        }, { seed: 13, body: 22, key: it, sig: '' });
         if (!it.used) {
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 16px Georgia, serif';
@@ -6570,6 +6655,8 @@
       ctx.restore();
     }
 
+    const lx = -facing * 10, ly = 2 + bob * 0.5;
+    Ink(40, () => {
     // Weapon-specific rendered silhouette
     ctx.save();
     ctx.rotate(player.aimAngle);
@@ -6620,18 +6707,19 @@
     ctx.moveTo(-8, -10 + bob); ctx.lineTo(0, -23 + bob); ctx.lineTo(8, -10 + bob);
     ctx.closePath(); ctx.fill(); ctx.stroke();
 
-    // Hanging hip lantern emitting subtle white glow
-    const lx = -facing * 10, ly = 2 + bob * 0.5;
+    // Hanging hip lantern
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(lx - 2, ly - 3, 4, 6);
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(lx, ly, 7 + Math.sin(time * 12) * 1.5, 0, Math.PI * 2); ctx.stroke();
 
     // Glowing stark-white eye slits
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(facing * 2 - 4, -7 + bob, 3, 2);
     ctx.fillRect(facing * 2 + 1, -7 + bob, 3, 2);
+    }, { seed: 5, body: 15 });
+    // the lantern's glow sits outside the ink
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(lx, ly, 7 + Math.sin(time * 12) * 1.5, 0, Math.PI * 2); ctx.stroke();
 
     ctx.restore();
   }
@@ -6671,8 +6759,17 @@
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.beginPath(); ctx.ellipse(0, e.r * 0.78, e.r * 0.9, e.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
 
+      if (e.isBoss) {
+        // Pulsing arcane floor seal beneath Boss (on the floor: not part of the inked figure)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(0, 22, 46 + Math.sin(time * 4) * 3, 20, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       const fill = flash ? '#ffffff' : '#101010';
       const stroke = flash ? '#ffffff' : (e.chillTimer > 0 ? '#a0a0a0' : '#f0f0f0');
+      Ink(e.isBoss ? 80 : e.r + 24, () => {
       ctx.fillStyle = fill;
       ctx.strokeStyle = stroke;
       ctx.lineWidth = e.isBoss ? 2.2 : 1.7;
@@ -6680,12 +6777,6 @@
       if (e.isBoss) {
         // Ornate multi-winged Gothic Seraph/Archivist Boss
         const wingSpan = 56 + Math.sin(time * 5) * 6;
-        // Pulsing arcane floor seal beneath Boss
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(0, 22, 46 + Math.sin(time * 4) * 3, 20, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
         // Orbiting etched ink-blades around Boss
         for (let bi = 0; bi < 4; bi++) {
           const ba = time * 2.2 + (bi / 4) * Math.PI * 2;
@@ -6823,6 +6914,8 @@
         ctx.fillStyle = flash ? '#050505' : '#ffffff';
         ctx.beginPath(); ctx.arc(-3, -10 + bob, 2, 0, Math.PI * 2); ctx.arc(3, -10 + bob, 2, 0, Math.PI * 2); ctx.fill();
       }
+      }, { hatch: !flash, seed: (e.id ? e.id.charCodeAt(0) : 0) % 17, weight: e.isBoss ? 4 : 3.2, body: e.isBoss ? 40 : e.r + 2,
+        key: e, sig: `${flash ? 1 : 0}${e.chillTimer > 0 ? 1 : 0}${e.facing}${e.staggerTimer > 0 ? 1 : 0}` });
 
       // Staggered star halo (ready for EXECUTE!)
       if (e.staggerTimer > 0) {
