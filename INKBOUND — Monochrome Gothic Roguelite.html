@@ -915,6 +915,27 @@
   .depth-bar.won { background: repeating-linear-gradient(45deg, var(--white) 0 3px, var(--graphite) 3px 6px); }
   .quick-hint { font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); letter-spacing: 0.1em; margin-top: 12px; }
   .quick-hint b { color: var(--white); }
+  .clue-list { font-family: 'Courier New', monospace; font-size: 11px; color: var(--bone); margin: 0 6px 14px; border-left: 2px solid var(--slate); padding: 4px 12px; }
+  .clue-list div { margin: 4px 0; }
+  .clue-list .muted { font-style: italic; }
+  .suspect-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .suspect-grid .choice-desc { text-align: left; font-size: 10px; }
+  .suspect-grid .choice-desc li { margin: 2px 0 2px 12px; }
+  .case-pill { font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: 0.08em; color: var(--bone); background: rgba(8,8,8,0.88); border: 1px solid var(--slate); padding: 3px 8px; align-self: flex-start; display: none; pointer-events: auto; }
+  .case-pill.visible { display: inline-block; }
+  .hud-laws { display: flex; flex-direction: column; gap: 2px; max-width: 300px; }
+  .hud-law { font-family: 'Courier New', monospace; font-size: 9px; color: var(--ash); background: rgba(8,8,8,0.8); padding: 1px 6px; }
+  .hud-law s, .law-line s { text-decoration: none; background: var(--bone); color: var(--bone); padding: 0 2px; }
+  .law-list { display: flex; flex-direction: column; gap: 10px; margin: 0 6px 14px; }
+  .law-line { font-family: Georgia, serif; font-size: 16px; line-height: 1.5; color: var(--bone); border: 1px solid var(--slate); padding: 12px 16px; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s; }
+  .law-line:hover { border-color: var(--white); background: #141414; }
+  .law-line .target { position: relative; display: inline-block; }
+  .law-line .target::after { content: ''; position: absolute; left: -2px; top: 15%; height: 70%; width: 0; background: var(--white); transition: width 0.45s ease-in; }
+  .law-line.striking .target::after { width: calc(100% + 4px); }
+  .law-line .fx { display: block; font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); margin-top: 4px; letter-spacing: 0.05em; }
+  .law-line em { color: var(--white); }
+  .law-struck { font-family: 'Courier New', monospace; font-size: 10px; color: var(--ash); margin: 0 8px 12px; }
+  .law-struck div { margin: 3px 0; }
   .choice-card.upgrade { border-style: double; border-width: 3px; }
   .relic-lvl { font-size: 8px; font-family: 'Courier New', monospace; margin-left: 1px; }
   .choice-hint {
@@ -997,7 +1018,10 @@
         </div>
         <button class="flask-btn" id="btn-flask" title="Drink Ashen Flask (R)">[R] FLASK: <span id="flask-val">1</span></button>
         <button class="flask-btn" id="btn-bag" title="Open Satchel / Unidentified Gear (I)">[I] PACK (<span id="bag-val">3</span>)</button>
+        <button class="flask-btn" id="btn-redact" title="Strike a law of the Sanctum (X)">[X] REDACT (<span id="redact-val">0</span>)</button>
       </div>
+      <div class="case-pill" id="case-pill" title="Tonight's Courier — clues found (Tab → Case File)"></div>
+      <div class="hud-laws" id="hud-laws"></div>
       <div class="hud-relics" id="hud-relics"></div>
       <div class="hud-synergies" id="hud-synergies"></div>
       <div class="quest-tracker" id="quest-tracker"></div>
@@ -1270,6 +1294,38 @@
     </div>
   </div>
 
+  <!-- Accusation Modal (deduction) -->
+  <div class="overlay" id="accuse-modal">
+    <div class="ink-panel modal-card" style="width:min(900px,96vw)">
+      <div class="modal-header">
+        <p class="case-kicker" id="accuse-kicker">TONIGHT'S COURIER</p>
+        <h2>NAME THE COURIER</h2>
+        <p id="accuse-sub">One guardian carried tonight's erasure order. Accuse now, or hold your tongue and gather more clues.</p>
+      </div>
+      <div class="clue-list" id="clue-list"></div>
+      <div class="cards-grid suspect-grid" id="suspect-cards"></div>
+      <div style="text-align:center">
+        <button class="ink-btn sm" id="btn-withhold">HOLD YOUR TONGUE [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Redaction Modal (rule-striking) -->
+  <div class="overlay" id="redact-modal">
+    <div class="ink-panel modal-card" style="width:min(640px,94vw)">
+      <div class="modal-header">
+        <p class="case-kicker" id="redact-kicker">REDACTION BARS: 0</p>
+        <h2>THE LAW OF THE SANCTUM</h2>
+        <p>Strike one line. The Sanctum will obey it for the rest of this descent.</p>
+      </div>
+      <div class="law-list" id="law-offer"></div>
+      <div class="law-struck" id="law-struck"></div>
+      <div style="text-align:center">
+        <button class="ink-btn sm" id="btn-close-redact">KEEP THE BAR [ESC]</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pause Modal -->
   <div class="overlay" id="pause-modal">
     <div class="ink-panel title-card" style="width:min(420px,92vw)">
@@ -1332,6 +1388,7 @@
         totalKills: Number(parsed.totalKills) || 0,
         runs: Number(parsed.runs) || 0,
         questsDone: Number(parsed.questsDone) || 0,
+        casesSolved: Number(parsed.casesSolved) || 0,
         wins: Number(parsed.wins) || 0,
         maxBlot: Math.min(10, Number(parsed.maxBlot) || 0),
         bestBlotWin: parsed.bestBlotWin === undefined ? -1 : Number(parsed.bestBlotWin),
@@ -1709,6 +1766,63 @@
       : n >= 12 ? `"${n} pages. You\'re close enough to smell the ink on the culprit\'s hands."`
       : n >= 5 ? `"${n} pages in the file. The picture\'s starting to look like somebody."` : null
   };
+
+  // =========================================================================
+  // 3f. DEDUCTION — "TONIGHT'S COURIER"
+  // Each run one guardian secretly carried the erasure order. Clues clear the
+  // innocent by referencing their known habits; the player matches them up.
+  // =========================================================================
+  const SUSPECT_TRAITS = [
+    ['Stamps every page it touches', 'Tends the ash furnaces', 'Never leaves the Nave'],
+    ['Sheds feathers like guilt', 'Once had wings', 'Reads every order it carries (ex-Internal Affairs)'],
+    ['Trades only in bone', 'Death follows its steps', 'Never hurries'],
+    ['A bell rings with its every step', 'Hands of braided rope', 'Only ever climbs'],
+    ['Lets no other hand hold its pen', 'Spells without error', 'Its ink dries the instant it lands']
+  ];
+  const ALIBI_CLUES = [
+    ['The order carried no stamp. Whoever held it didn\'t stamp things on reflex.',
+     'Not a fleck of ash on the courier\'s route. Nobody from the furnaces walked it.',
+     'The order left the Nave at midnight. The courier was someone who leaves the Nave.'],
+    ['Not one feather on the floor of the courier\'s route. Nothing shed anything.',
+     'The courier walked every step. Something that remembers wings would never walk.',
+     'The seal on the order was never broken. The courier didn\'t read what it carried.'],
+    ['The ferryman was paid in coin, not bone.',
+     'Nothing died along the courier\'s route. Not even a candle.',
+     'The courier was in a hurry. Out of breath, the witness said.'],
+    ['The order moved in total silence. Not a single bell, all night.',
+     'No rope fibers in the wax seal. Clean hands carried it.',
+     'The courier came down the tower stairs, not up them.'],
+    ['The order was written in a hand other than its author\'s.',
+     'The courier misspelled "Sanctum" on the receipt.',
+     'The ink on the order was still wet hours later.']
+  ];
+  let caseState = null;
+
+  // =========================================================================
+  // 3g. REDACTION — "THE LAW OF THE SANCTUM"
+  // Redaction Bars strike a line from the Sanctum's rules for the rest of the run.
+  // =========================================================================
+  const LAWS = [
+    { id: 'spikes',  parts: ['Iron grates impale ', 'all who tread on them', '.'],      swap: 'only the guilty',          effect: 'Spike grates no longer harm you.' },
+    { id: 'bolts',   parts: ['Ink bolts fly ', 'swift and true', '.'],                   swap: 'slow as sermons',          effect: 'Enemy projectiles are 25% slower.' },
+    { id: 'crowns',  parts: ['Crowned Elites bear ', 'their dark gifts', '.'],           swap: 'nothing but the crown',    effect: 'Elite affixes are stripped from every foe.' },
+    { id: 'hunger',  parts: ['Hunger ', 'gnaws at the living', '.'],                     swap: 'forgets your name',        effect: 'Satiety no longer drains.' },
+    { id: 'flasks',  parts: ['The Ashen Flask ', 'refills only with time', '.'],         swap: 'refills at every Sanctum', effect: 'Flasks refill fully on each new Sanctum.' },
+    { id: 'phases',  parts: ['Every Guardian ', 'has a second face', '.'],               swap: 'shows one face fewer',     effect: 'Guardians lose their last phase.' },
+    { id: 'shrine',  parts: ['A reliquary offers ', 'what it offers', '.'],              swap: 'one relic more',           effect: 'Every Relic draft offers +1 choice.' },
+    { id: 'pain',    parts: ['The first wound in a room ', 'always bleeds', '.'],        swap: 'never lands',              effect: 'The first hit you take in each room is negated.' },
+    { id: 'peddler', parts: ['The Peddler ', 'names his price', '.'],                    swap: 'gives his first ware away', effect: 'Your first purchase at each Merchant is free.' },
+    { id: 'decree',  parts: ['A Decree ', 'binds every Sanctum', '.'],                   swap: 'binds no one',             effect: 'Floor Decrees no longer apply.' },
+    { id: 'ambush',  parts: ['The ink ', 'hides a second wave', '.'],                    swap: 'hides nothing',            effect: 'Ambush rooms lose their second wave.' }
+  ];
+  let redactedLaws = new Set();
+  function isRedacted(id) { return redactedLaws.has(id); }
+  function lawById(id) {
+    const m = /^blot(\d+)$/.exec(id);
+    if (m) { const b = BLOT_LEVELS[Number(m[1]) - 1]; return { id, parts: [`Blot ${b.lvl}, ${b.name}: `, b.desc.replace(/\.$/, ''), '.'], swap: 'struck from the record', effect: `Blot ${b.lvl} no longer applies.` }; }
+    return LAWS.find(l => l.id === id);
+  }
+
   const EPITAPHS = [
     'The ink dried. Nobody signed for the body.',
     'Another blank page in a city full of them.',
@@ -1733,7 +1847,7 @@
     { lvl: 10, name: 'Famine',          desc: 'Satiety drains 50% faster.' }
   ];
   let blotLevel = 0;
-  function blot(n) { return blotLevel >= n; }
+  function blot(n) { return blotLevel >= n && !redactedLaws.has('blot' + n); }
 
   // =========================================================================
   // 3c. SANCTUM GUARDIANS: each floor's boss has its own pattern kit & phases
@@ -2604,7 +2718,7 @@
       teleAngle: 0,
       isBoss: false,
       isElite: !!isElite,
-      affix: isElite ? ELITE_AFFIXES[Math.floor(R() * ELITE_AFFIXES.length)] : null,
+      affix: isElite && !isRedacted('crowns') ? ELITE_AFFIXES[Math.floor(R() * ELITE_AFFIXES.length)] : null,
       posture: 0,
       maxPosture: isElite ? 75 : 42,
       staggerTimer: 0,
@@ -2803,6 +2917,7 @@
   let runStats = { dmgDealt: 0, dmgTaken: 0, rooms: 0, bosses: 0, startTime: 0 };
   let dailyRun = false;
   let gameOverAt = 0;
+  let runFoughtGuardians = new Set();
   let forcedSeed = null;
   let boardRipples = [];
   let runParries = 0;
@@ -2901,6 +3016,8 @@
       flasks: activeKeepsake() === 'locket' ? 2 : 1,
       maxFlasks: activeKeepsake() === 'locket' ? 3 : 2,
       lastRites: (!purePermadeath && meta.ranks.rites > 0) ? 1 : 0,
+      redactions: 0,
+      lawOffer: null,
       keys: 1,
       shopDiscount: 0,
       shopBuys: 0,
@@ -2971,7 +3088,11 @@
     blotLevel = Math.min(blotLevel, meta.maxBlot || 0);
     initUnidentifiedGear(runSeed);
     lootRng = mulberry32(runSeed * 131 + 77);
+    redactedLaws = new Set();
+    runFoughtGuardians = new Set();
     player = createPlayer();
+    initCase();
+    updateCaseHUD();
     if (blot(2)) player.flasks = 0;
     if (activeKeepsake() === 'matchbook') player.ink += 45;
     const tp = document.getElementById('turn-pill');
@@ -3013,6 +3134,10 @@
     activeQuest = null;
     updateQuestHUD();
     activeDecree = chosenDecree !== undefined ? chosenDecree : (floorNum >= 2 ? FLOOR_DECREES[(floorNum + runSeed) % FLOOR_DECREES.length] : null);
+    if (isRedacted('decree')) activeDecree = null;
+    if (isRedacted('ambush')) floor.rooms.forEach(r => { r.waves = null; });
+    if (isRedacted('crowns')) floor.rooms.forEach(r => [...r.enemies, ...(r.waves || [])].forEach(stripAffix));
+    if (isRedacted('flasks') && floorNum > 1) player.flasks = player.maxFlasks;
     if (bonusGift === 'key') player.keys++;
     else if (bonusGift === 'ink') { player.ink += 30; runInkEarned += 30; }
     else if (bonusGift === 'heal') { player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.4)); }
@@ -3112,6 +3237,9 @@
           showLore(GUARDIAN_LINES[gi].intro[Math.min(2, meets)]);
           meta.bossMeets[gi] = meets + 1;
           saveMeta();
+          applyCaseToBoss(b, gi);
+          if (caseState && caseState.accused === null && !turnBasedMode) setTimeout(() => { if (state === 'PLAYING' && room === targetRoom) openAccuseModal(gi); }, 650);
+          else if (caseState && caseState.accused === null) openAccuseModal(gi);
         }
       }
     } else if (room.type === 'SHRINE') {
@@ -3166,6 +3294,173 @@
     saveMeta();
     const idx = CASE_PAGES.indexOf(page) + 1;
     showCaseModal(`CASE PAGE ${idx} / ${CASE_PAGES.length} — SANCTUM ${toRoman(fl)}`, page.title.toUpperCase(), `<p>${page.text}</p>`);
+  }
+
+  // ---------------- DEDUCTION ----------------
+  function initCase() {
+    const rng = mulberry32(runSeed * 53 + 11);
+    const culprit = Math.floor(rng() * SUSPECTS.length);
+    const clues = [];
+    for (let i = 0; i < SUSPECTS.length; i++) {
+      if (i === culprit) continue;
+      const v = ALIBI_CLUES[i];
+      clues.push({ clears: i, text: v[Math.floor(rng() * v.length)] });
+    }
+    for (let i = clues.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [clues[i], clues[j]] = [clues[j], clues[i]]; }
+    caseState = { culprit, pending: clues, found: [], accused: null, correct: null, applied: false };
+  }
+  function grantClue(source) {
+    if (!caseState || !caseState.pending.length) return;
+    const c = caseState.pending.shift();
+    caseState.found.push(c);
+    setTimeout(() => {
+      showBanner('NEW CLUE', source.toUpperCase());
+      showLore(`“${c.text}”`);
+    }, 900);
+    updateCaseHUD();
+  }
+  function updateCaseHUD() {
+    const pill = document.getElementById('case-pill');
+    if (!pill) return;
+    if (!caseState) { pill.classList.remove('visible'); return; }
+    pill.classList.add('visible');
+    const status = caseState.accused === null ? 'UNNAMED' : (caseState.correct ? 'CASE CLOSED' : 'FALSE ARREST');
+    pill.textContent = `COURIER: ${status} · CLUES ${caseState.found.length}/${SUSPECTS.length - 1}`;
+  }
+  // Guardian index the player is about to fight (0-based) or has fought
+  function guardianFought(i) { return runFoughtGuardians.has(i); }
+  function openAccuseModal(gi) {
+    const isFinal = gi >= FINAL_FLOOR - 1;
+    document.getElementById('accuse-kicker').textContent = isFinal ? "TONIGHT'S COURIER — LAST CHANCE" : `TONIGHT'S COURIER — BEFORE ${SUSPECTS[gi].name}`;
+    const cl = document.getElementById('clue-list');
+    cl.innerHTML = caseState.found.length
+      ? caseState.found.map((c, i) => `<div>CLUE ${i + 1}: ${c.text}</div>`).join('')
+      : '<div class="muted">No clues yet. Clear the Case Page room and fell guardians to turn some up.</div>';
+    const grid = document.getElementById('suspect-cards');
+    grid.innerHTML = '';
+    SUSPECTS.forEach((sp, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      const timing = guardianFought(i) ? 'Already faced — closes the case only'
+        : i === gi ? 'Before you now — Cornered if right' : 'Still ahead — Cornered if right';
+      card.innerHTML = `
+        <div class="choice-title" style="font-size:12px">${sp.name}</div>
+        <div class="choice-rarity">${timing}</div>
+        <div class="choice-desc"><ul>${SUSPECT_TRAITS[i].map(t => `<li>${t}</li>`).join('')}</ul></div>
+        <div class="choice-cost">ACCUSE</div>`;
+      card.addEventListener('click', () => accuse(i, gi));
+      grid.appendChild(card);
+    });
+    setState('ACCUSE');
+  }
+  function accuse(i, gi) {
+    caseState.accused = i;
+    caseState.correct = i === caseState.culprit;
+    const culpritName = SUSPECTS[caseState.culprit].name;
+    if (caseState.correct) {
+      SFX.relic(); invertFlash = 0.12;
+      player.redactions++;
+      player.ink += 40; runInkEarned += 40;
+      showBanner('CASE CLOSED', guardianFought(i) ? `${culpritName} — TOO LATE TO CORNER, BUT THE RECORD IS STRAIGHT` : `${culpritName} WILL FIGHT CORNERED`);
+      showLore('“Every alibi checked out but one. They always think the ink forgets.” (+1 Redaction, +40 Ink)');
+    } else {
+      SFX.hurt(); shake = 10;
+      player.maxHp = Math.max(40, Math.round(player.maxHp * 0.9));
+      player.hp = Math.min(player.hp, player.maxHp);
+      showBanner('FALSE ARREST', 'THE REAL COURIER GROWS BOLD');
+      showLore('“Wrong collar. Somewhere in the dark, the real one laughed.” (-10% Max VIT)');
+    }
+    updateCaseHUD();
+    updateHUD();
+    setState('PLAYING');
+    // Apply to the guardian in this room right away if it is the culprit
+    const b = room && room.enemies.find(e => e.isBoss && e.hp > 0);
+    if (b && gi === caseState.culprit) applyCaseToBoss(b, gi);
+  }
+  function applyCaseToBoss(b, gi) {
+    if (!caseState || caseState.applied || gi !== caseState.culprit || caseState.accused === null) return;
+    caseState.applied = true;
+    if (caseState.correct) {
+      b.maxHp = Math.round(b.maxHp * 0.7); b.hp = Math.min(b.hp, b.maxHp);
+      b.staggerTimer = 2.6; b.posture = b.maxPosture; b.cornered = true;
+      spawnFloatText(b.x, b.y - 60, 'CORNERED', '#ffffff');
+      setTimeout(() => showLore('“So you worked it out. Fine. Let\'s see if you can prove it.”'), 1600);
+    } else {
+      b.maxHp = Math.round(b.maxHp * 1.3); b.hp = b.maxHp;
+      b.emboldened = true;
+      spawnFloatText(b.x, b.y - 60, 'EMBOLDENED', '#ffffff');
+      setTimeout(() => showLore('“You arrested the wrong one, Inspector. I carried it myself.”'), 1600);
+    }
+    updateBossBar();
+  }
+
+  // ---------------- REDACTION ----------------
+  function availableLaws() {
+    const ids = LAWS.map(l => l.id);
+    for (let n = 1; n <= blotLevel; n++) ids.push('blot' + n);
+    return ids.filter(id => !redactedLaws.has(id));
+  }
+  function openRedactModal() {
+    if (state !== 'PLAYING' || !player) return;
+    if (player.redactions <= 0) { spawnFloatText(player.x, player.y - 24, 'NO REDACTION BARS', '#aaaaaa'); return; }
+    SFX.init();
+    // The offer is fixed once drawn, so reopening can't fish for a better one
+    if (!player.lawOffer || player.lawOffer.some(id => redactedLaws.has(id))) {
+      const pool = availableLaws();
+      player.lawOffer = [];
+      while (player.lawOffer.length < 3 && pool.length) player.lawOffer.push(pool.splice(Math.floor(lr() * pool.length), 1)[0]);
+    }
+    document.getElementById('redact-kicker').textContent = `REDACTION BARS: ${player.redactions}`;
+    const list = document.getElementById('law-offer');
+    list.innerHTML = '';
+    if (!player.lawOffer.length) list.innerHTML = '<div class="law-struck">Every law of the Sanctum is already struck.</div>';
+    player.lawOffer.forEach(id => {
+      const law = lawById(id);
+      const row = document.createElement('div');
+      row.className = 'law-line';
+      row.innerHTML = `${law.parts[0]}<span class="target">${law.parts[1]}</span>${law.parts[2]}<span class="fx">STRIKE IT → “…${law.swap}.” ${law.effect}</span>`;
+      row.addEventListener('click', () => {
+        if (row.classList.contains('striking')) return;
+        row.classList.add('striking');
+        SFX.slash(2);
+        setTimeout(() => { applyRedaction(id); setState('PLAYING'); }, 520);
+      });
+      list.appendChild(row);
+    });
+    renderStruckLaws(document.getElementById('law-struck'));
+    setState('REDACT');
+  }
+  function lawStruckHTML(id) {
+    const law = lawById(id);
+    return `${law.parts[0]}<s>${law.parts[1]}</s> <em>${law.swap}</em>${law.parts[2]}`;
+  }
+  function renderStruckLaws(el) {
+    if (!el) return;
+    el.innerHTML = redactedLaws.size ? '<div>ALREADY STRUCK:</div>' + [...redactedLaws].map(id => `<div class="law-line" style="cursor:default;font-size:12px;padding:6px 10px">${lawStruckHTML(id)}</div>`).join('') : '';
+  }
+  function applyRedaction(id) {
+    redactedLaws.add(id);
+    player.redactions--;
+    player.lawOffer = null;
+    invertFlash = 0.1;
+    SFX.relic();
+    const law = lawById(id);
+    showBanner('THE LAW IS STRUCK', law.effect.toUpperCase());
+    if (id === 'crowns' && floor) {
+      floor.rooms.forEach(r => [...r.enemies, ...(r.waves || [])].forEach(stripAffix));
+    }
+    if (id === 'decree') {
+      activeDecree = null;
+      const dp = document.getElementById('decree-pill'); if (dp) dp.style.display = 'none';
+    }
+    if (id === 'ambush' && floor) floor.rooms.forEach(r => { r.waves = null; });
+    if (id === 'flasks') player.flasks = player.maxFlasks;
+    updateHUD();
+  }
+  function stripAffix(e) {
+    if (!e.affix) return;
+    if (e.affix === 'HASTED') e.speed = Math.round(e.speed / 1.4);
+    e.affix = null;
   }
 
   function unlockFeat(id) {
@@ -3718,6 +4013,9 @@
       if (hasSynergy('kindle')) player.inkCharge = Math.min(100, player.inkCharge + 10);
     }
     if (e.isBoss) {
+      runFoughtGuardians.add(Math.min(GUARDIAN_LINES.length - 1, floor.floorNum - 1));
+      grantClue('THE GUARDIAN TALKED BEFORE IT FELL');
+      if (floor.floorNum < FINAL_FLOOR) player.redactions++;
       setTimeout(() => showLore(GUARDIAN_LINES[Math.min(GUARDIAN_LINES.length - 1, floor.floorNum - 1)].fall), 1400);
       invertFlash = 0.14;
       unlockFeat('first_boss');
@@ -3750,6 +4048,7 @@
         room.hasEvidence = false;
         room.interactables.push({ type: 'EVIDENCE', x: ROOM_W / 2 + 84, y: ROOM_H / 2 - 30, r: 20, used: false, label: '[E] READ THE CASE PAGE' });
         showLore('“Something pinned under a corpse’s boot. Paper. My kind of evidence.”');
+        grantClue('A WITNESS STATEMENT TUCKED IN THE PAGE');
       }
       SFX.door();
       if (room.type === 'BOSS') {
@@ -3817,6 +4116,13 @@
 
   function damagePlayer(amount, causeText) {
     if (player.invuln > 0 || state !== 'PLAYING') return;
+    if (isRedacted('pain') && room && !room.painSpent) {
+      room.painSpent = true;
+      player.invuln = 0.6;
+      spawnFloatText(player.x, player.y - 24, 'STRUCK FROM THE RECORD', '#ffffff');
+      SFX.parry();
+      return;
+    }
     if (player.shield > 0) {
       player.shield--;
       player.invuln = 0.65;
@@ -3911,7 +4217,9 @@
     const newly = RELICS.filter(r => r.unlock && isRelicUnlocked(r) && !unlockedBefore.includes(r.id));
     // Ledger: every run, win or lose, pushes progression forward
     const rankBefore = ledgerRank();
-    const pagesEarned = runStats.rooms * 2 + (floor.floorNum - 1) * 12 + runStats.bosses * 25 + (runStats.evidence || 0) * 8 + (won ? 100 + blotLevel * 15 : 0);
+    const solved = !!(caseState && caseState.correct);
+    if (solved) meta.casesSolved = (meta.casesSolved || 0) + 1;
+    const pagesEarned = runStats.rooms * 2 + (floor.floorNum - 1) * 12 + runStats.bosses * 25 + (runStats.evidence || 0) * 8 + (won ? 100 + blotLevel * 15 : 0) + (solved ? 40 : 0);
     meta.pages = (meta.pages || 0) + pagesEarned;
     const rankAfter = ledgerRank();
     meta.history[0].depth = depthScore(floor.floorNum, runStats.rooms, won);
@@ -3931,6 +4239,8 @@
       <div>TIME: <strong>${runDuration()}</strong> · ROOMS: <strong>${runStats.rooms}</strong></div>
       <div>SOULS REAPED: <strong>${runKills}</strong> · GUARDIANS: <strong>${runStats.bosses}</strong></div>
       <div>DAMAGE DEALT / TAKEN: <strong>${runStats.dmgDealt} / ${runStats.dmgTaken}</strong></div>
+      <div>COURIER: <strong>${caseState ? (caseState.correct ? 'CASE CLOSED — ' : caseState.accused === null ? 'UNSOLVED — it was ' : `FALSE ARREST (${SUSPECTS[caseState.accused].name}) — it was `) + SUSPECTS[caseState.culprit].name : '—'}</strong></div>
+      ${redactedLaws.size ? `<div>LAWS STRUCK: <strong>${redactedLaws.size}</strong></div>` : ''}
       <div>INK BANKED: <strong>+${banked}</strong>${blotLevel || won ? ` <span class="muted">(×${(blotBonus * (won ? 1.5 : 1)).toFixed(2)})</span>` : ''}</div>
       <div class="recap-build"><div class="recap-h">${player.weapon.name}${player.temperLvl ? ' +' + player.temperLvl : ''}${player.aspect ? ' · ' + player.aspect.toUpperCase() : ''}</div>${relicList}<div class="recap-syn">${synList}</div></div>
       ${won && meta.maxBlot <= BLOT_LEVELS.length && blotLevel + 1 === meta.maxBlot ? `<div class="recap-unlock">BLOT ${meta.maxBlot} UNSEALED: ${BLOT_LEVELS[meta.maxBlot - 1].name}</div>` : ''}
@@ -4031,7 +4341,7 @@
   // =========================================================================
   function consumeFood(amt) {
     if (!player) return;
-    player.food = Math.max(0, player.food - amt * (blot(10) ? 1.5 : 1));
+    if (!isRedacted('hunger')) player.food = Math.max(0, player.food - amt * (blot(10) ? 1.5 : 1));
     if (player.food <= 0) {
       damagePlayer(4, 'Perished from starvation in the Sanctum.');
     }
@@ -4275,7 +4585,7 @@
 
     // Real-time gradual satiety drain (Turn-Grid drains per turn instead)
     if (!turnBasedMode) {
-      player.food = Math.max(0, player.food - dt * 0.42 * (blot(10) ? 1.5 : 1));
+      if (!isRedacted('hunger')) player.food = Math.max(0, player.food - dt * 0.42 * (blot(10) ? 1.5 : 1));
       if (player.food <= 0) {
         starveTimer += dt;
         if (starveTimer >= 2.5) {
@@ -4477,7 +4787,7 @@
     room.enemies = room.enemies.filter(e => e.hp > 0);
 
     // Update enemy projectiles
-    const epMul = blot(5) ? 1.2 : 1.0;
+    const epMul = (blot(5) ? 1.2 : 1.0) * (isRedacted('bolts') ? 0.75 : 1.0);
     for (const ep of enemyProjectiles) {
       ep.x += ep.vx * dt * epMul; ep.y += ep.vy * dt * epMul; ep.life -= dt;
       if (ep.x < TILE || ep.x > ROOM_W - TILE || ep.y < TILE || ep.y > ROOM_H - TILE || collidesPillar(room, ep.x, ep.y, ep.r)) {
@@ -4573,7 +4883,7 @@
       const cycle = (time + sp.phase) % 3.2;
       const active = cycle > 2.25;
       if (active) {
-        if (player.dashTime <= 0 && Math.hypot(player.x - sp.x, player.y - sp.y) < sp.r + player.r - 4) {
+        if (player.dashTime <= 0 && !isRedacted('spikes') && Math.hypot(player.x - sp.x, player.y - sp.y) < sp.r + player.r - 4) {
           damagePlayer(10, 'Impaled on iron floor spikes.');
         }
         for (const e of room.enemies) {
@@ -4788,7 +5098,8 @@
     const nPhases = kit.phases.length;
     // Phase thresholds: 2-phase guardians break at 50%; the 3-phase final guardian at 66% and 33%
     const hpRatio = b.hp / b.maxHp;
-    const wantPhase = nPhases === 3 ? (hpRatio < 0.33 ? 2 : hpRatio < 0.66 ? 1 : 0) : (hpRatio < 0.5 ? 1 : 0);
+    let wantPhase = nPhases === 3 ? (hpRatio < 0.33 ? 2 : hpRatio < 0.66 ? 1 : 0) : (hpRatio < 0.5 ? 1 : 0);
+    if (isRedacted('phases')) wantPhase = Math.min(wantPhase, nPhases - 2);
     if (wantPhase > b.bossPhase) {
       b.bossPhase = wantPhase;
       b.phase2Triggered = true;
@@ -4803,7 +5114,7 @@
       enemyProjectiles = enemyProjectiles.filter(p => Math.hypot(p.x - player.x, p.y - player.y) > 90); // brief mercy window
     }
     const enraged = b.bossPhase > 0;
-    const pace = 1 + b.bossPhase * 0.12;
+    const pace = 1 + b.bossPhase * 0.12 + (b.emboldened ? 0.18 : 0);
 
     if (b.dashTime > 0) {
       b.dashTime -= dt;
@@ -6713,6 +7024,14 @@
     document.getElementById('dmg-val').textContent = getPlayerDmg();
     const kv = document.getElementById('keys-val'); if (kv) kv.textContent = player.keys;
     const bv = document.getElementById('bag-val'); if (bv) bv.textContent = player.bag ? player.bag.length : 0;
+    const rv = document.getElementById('redact-val'); if (rv) rv.textContent = player.redactions || 0;
+    const rbtn = document.getElementById('btn-redact'); if (rbtn) rbtn.disabled = !(player.redactions > 0);
+    const hl = document.getElementById('hud-laws');
+    if (hl) {
+      const laws = [...redactedLaws];
+      hl.innerHTML = laws.slice(-4).map(id => `<div class="hud-law">${lawStruckHTML(id)}</div>`).join('')
+        + (laws.length > 4 ? `<div class="hud-law">+${laws.length - 4} more struck (pause to read)</div>` : '');
+    }
     const ff = document.getElementById('food-fill');
     const fval = document.getElementById('food-val');
     if (ff && fval) {
@@ -6783,6 +7102,8 @@
     document.getElementById('crossroads-modal').classList.toggle('visible', next === 'CROSSROADS');
     document.getElementById('bag-modal').classList.toggle('visible', next === 'BAG');
     document.getElementById('case-modal').classList.toggle('visible', next === 'CASE');
+    document.getElementById('accuse-modal').classList.toggle('visible', next === 'ACCUSE');
+    document.getElementById('redact-modal').classList.toggle('visible', next === 'REDACT');
     if (next === 'PAUSED' && player) {
       const ps = document.getElementById('pause-stats');
       if (ps) {
@@ -6796,6 +7117,8 @@
           <div>SYNERGIES: <strong>${activeSynergies.length}</strong></div>
           <div>BLOT: <strong>${blotLevel}</strong> · SEED: <strong>#${runSeed}${dailyRun ? ' (DAILY)' : ''}</strong></div>
           <div>GUARDIANS SLAIN: <strong>${runStats.bosses} / ${FINAL_FLOOR}</strong></div>
+          <div>COURIER: <strong>${caseState ? (caseState.accused === null ? 'UNNAMED' : caseState.correct ? 'CASE CLOSED' : 'FALSE ARREST') : '—'}</strong> · CLUES <strong>${caseState ? caseState.found.length : 0}/4</strong></div>
+          ${[...redactedLaws].map(id => `<div class="hud-law">${lawStruckHTML(id)}</div>`).join('')}
         `;
       }
     }
@@ -6868,7 +7191,7 @@
     if (!isReroll && activeKeepsake() === 'die' && floor && !floor.dieUsed) { floor.dieUsed = true; dieBonus = 1; }
     if (isReroll && sourceInteractable && sourceInteractable.dieBonus) dieBonus = 1;
     if (sourceInteractable) sourceInteractable.dieBonus = dieBonus;
-    const n = Math.max(1, 3 - (blot(9) ? 1 : 0) + (hasSynergy('archive') ? 1 : 0) + (quality === 'boss' ? 1 : 0) + dieBonus);
+    const n = Math.max(1, 3 - (blot(9) ? 1 : 0) + (hasSynergy('archive') ? 1 : 0) + (quality === 'boss' ? 1 : 0) + dieBonus + (isRedacted('shrine') ? 1 : 0));
     if (!isReroll || !sourceInteractable || !sourceInteractable.offer) {
       if (sourceInteractable) sourceInteractable.offer = drawRelics(n, quality);
     } else {
@@ -6923,6 +7246,7 @@
       if (meta.questsDone >= 3) unlockFeat('quests_3');
       SFX.relic();
       showBanner('SIDE QUEST COMPLETE', activeQuest.rewardText);
+      grantClue('THE CHRONICLER PAYS IN GOSSIP');
       if (activeQuest.rewardType === 'ink_flask') {
         player.ink += 35; runInkEarned += 35;
         player.flasks = Math.min(player.maxFlasks + 1, player.flasks + 1);
@@ -7110,6 +7434,14 @@
     const el = document.getElementById('codex-content');
     el.innerHTML = '';
     if (tab === 'case') {
+      if (caseState && player && state !== 'TITLE' && codexReturnState !== 'TITLE') {
+        const st = caseState.accused === null ? 'Not yet accused — you may name a suspect at any Guardian\'s door.'
+          : caseState.correct ? `CASE CLOSED: ${SUSPECTS[caseState.accused].name}.` : `FALSE ARREST: you named ${SUSPECTS[caseState.accused].name}.`;
+        el.innerHTML += `<div class="codex-entry unlocked"><h4>CASE BOARD — TONIGHT'S COURIER</h4><p>${st}<br>${caseState.found.length ? caseState.found.map((c, i) => `Clue ${i + 1}: ${c.text}`).join('<br>') : 'No clues yet.'}</p></div>`;
+        SUSPECTS.forEach((sp, i) => {
+          el.innerHTML += `<div class="codex-entry"><h4>${sp.name}</h4><p>${SUSPECT_TRAITS[i].join(' · ')}</p></div>`;
+        });
+      }
       const ev = evidenceCount();
       el.innerHTML += `<div class="codex-entry unlocked case-head"><h4>THE CASE OF THE UNWRITTEN NAME — ${ev} / ${CASE_PAGES.length} PAGES</h4><p>${STORY_PROLOGUE.text}</p></div>`;
       SUSPECTS.forEach((sp, i) => {
@@ -7253,11 +7585,13 @@
       { id: 'key',     name: 'Skeleton Key',      rarity: 'UTILITY',  sym: '⚷', desc: 'Unlocks Gilded Vault Chests for bonus Relics & Ink.', baseCost: 18, sale: false, bought: false },
       { id: 'relic',   name: relicCardInfo(r1).title, rarity: relicCardInfo(r1).tag, sym: r1.sym, desc: relicCardInfo(r1).desc, relicId: r1.id, baseCost: 44 + fl * 8, sale: onSale, bought: false },
       { id: 'relic2',  name: relicCardInfo(r2).title, rarity: synRelic ? 'SYNERGY MATCH' : relicCardInfo(r2).tag, sym: r2.sym, desc: relicCardInfo(r2).desc, relicId: r2.id, baseCost: 52 + fl * 8, sale: false, bought: false },
+      { id: 'redact',  name: 'Redaction Bar',     rarity: 'FORBIDDEN', sym: '▬', desc: 'Strike one law of the Sanctum for the rest of this descent.', baseCost: 50 + fl * 10, sale: false, bought: false },
       { id: 'mystery', name: 'Sealed Parchment',  rarity: 'GAMBLE',   sym: '?', desc: 'Unseal for a random Relic, +55 Soul Ink, or +10 DMG.', baseCost: 30, sale: false, bought: false }
     ];
   }
 
   function getShopPrice(item) {
+    if (isRedacted('peddler') && !room.peddlerFree && !item.bought) return 0;
     let p = item.baseCost;
     if (item.sale) p = Math.round(p * 0.5);
     if (room.shopBargained) p = Math.round(p * 0.65);
@@ -7297,6 +7631,7 @@
       if (canBuy) {
         card.addEventListener('click', () => {
           player.ink -= price;
+          if (price === 0 && isRedacted('peddler')) room.peddlerFree = true;
           item.bought = true;
           player.shopBuys++;
           if (player.shopBuys === 2 && player.shopDiscount === 0) {
@@ -7312,6 +7647,8 @@
             else player.flasks++;
           } else if (item.id === 'key') {
             player.keys++;
+          } else if (item.id === 'redact') {
+            player.redactions++;
           } else if (item.id === 'mystery') {
             const roll = lr();
             if (roll < 0.45) {
@@ -7435,6 +7772,7 @@
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown') e.preventDefault();
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') performDash();
     if (e.code === 'KeyQ') performInkArt();
+    if (e.code === 'KeyX') { if (state === 'PLAYING') openRedactModal(); else if (state === 'REDACT') setState('PLAYING'); }
     if (e.code === 'KeyR') drinkFlask();
     if (e.code === 'KeyI') {
       if (state === 'PLAYING') openBagModal();
@@ -7464,7 +7802,7 @@
     if (e.code === 'Escape' || e.code === 'KeyP') {
       if (state === 'PLAYING') setState('PAUSED');
       else if (state === 'PAUSED') setState('PLAYING');
-      else if (state === 'MERCHANT' || state === 'CURSE' || state === 'FORGE' || state === 'QUEST' || state === 'BAG' || state === 'CASE') setState('PLAYING');
+      else if (state === 'MERCHANT' || state === 'CURSE' || state === 'FORGE' || state === 'QUEST' || state === 'BAG' || state === 'CASE' || state === 'REDACT' || state === 'ACCUSE') setState('PLAYING');
       else if (state === 'CODEX') setState(codexReturnState);
     }
   });
@@ -7545,6 +7883,10 @@
   document.getElementById('btn-bag').addEventListener('click', openBagModal);
   document.getElementById('btn-close-bag').addEventListener('click', () => setState('PLAYING'));
   document.getElementById('btn-close-case').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('btn-withhold').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('btn-redact').addEventListener('click', openRedactModal);
+  document.getElementById('btn-close-redact').addEventListener('click', () => setState('PLAYING'));
+  document.getElementById('case-pill').addEventListener('click', () => { if (state === 'PLAYING') { openCodexModal('PLAYING'); renderCodexTab('case'); } });
   document.getElementById('btn-mode').addEventListener('click', () => {
     SFX.init(); SFX.pickup();
     turnBasedMode = !turnBasedMode;
